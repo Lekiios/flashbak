@@ -31,6 +31,12 @@ All notable changes to Flashbak are recorded here. The format follows
 - Offline capture (Q16): every shot is saved on the phone (IndexedDB) before it is sent, and leaves only once the server has it; a closed tab or a reload loses nothing. Sending is retried on load, when the network returns, when the page comes back and every 30 seconds. Each confirmed shot shows "Photo n°N au labo ✓"; offline, the screen says how many photos wait on the phone.
 - Service worker (Q18): the page reopens without network after a first visit, on the guest's last known state; on Android, Background Sync sends waiting shots even with the page closed.
 - The "roll at the lab" screen gives the reveal time (Q19).
+- Organizer console at `/orga` (Q20–Q24): opened by the secret link `/orga#t=<ADMIN_TOKEN>`, which is traded once for a signed HttpOnly cookie (60 days) and removed from the address bar. Three tabs: guests, photos, settings.
+- Event settings during the party (Q20, Q24): name, password, session start and end, reveal (each time can be cleared), roll sizes and expected guests; one tap opens the session, ends it or reveals now. Changes reach phones within 5 seconds.
+- Live participants (Q21): every guest with shots taken and left and their last shot; set the birthday person, give or take a shot, reset to the event's roll, block a device.
+- Moderation (Q22): every photo with its photographer, hide or show it, download the full size, delete it with both files.
+- Abuse controls (Q23): a blocked device cannot upload; the whole event stops at a photo cap (expected guests' rolls + 10 %); one phone cannot send two shots less than 1.5 s apart.
+- `GET/PATCH /api/admin/event`, `/api/admin/guests`, `/api/admin/photos` and `/api/admin/photos/:id/:size`, with the `X-Admin-Token` header or the organizer cookie.
 
 ### Fixed
 

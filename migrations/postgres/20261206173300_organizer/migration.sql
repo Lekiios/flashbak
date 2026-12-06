@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "expected_guests" integer DEFAULT 20 NOT NULL;

@@ -16,6 +16,8 @@ export const eventEntity = $entity({
     passwordHash: z.text().optional(),
     defaultRollSize: db.default(z.integer(), 15),
     birthdayRollSize: db.default(z.integer(), 20),
+    /** Expected guests, the birthday person included (D-009): sets the photo cap. */
+    expectedGuests: db.default(z.integer(), 20),
     sessionStartsAt: z.datetime().optional(),
     sessionEndsAt: z.datetime().optional(),
     revealAt: z.datetime().optional(),

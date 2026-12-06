@@ -16,4 +16,10 @@ export class AppRouter {
     path: "/",
     lazy: () => import("./components/Guest.tsx"),
   });
+
+  /** The organizer console, opened by the secret link (E4, D-006). */
+  orga = $page({
+    path: "/orga",
+    lazy: () => import("./orga/Organizer.tsx"),
+  });
 }
