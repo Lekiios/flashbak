@@ -179,6 +179,12 @@ describe("roll (Q12, F3, D-009)", () => {
     );
     expect(await statusOf(t.shoot(phone, { capturedAt: at(0) }))).toBe(403);
 
+    // Revealed an hour ago: a shot from the party, queued offline, still joins.
+    await t.settings({ revealAt: at(-HOUR) });
+    expect(
+      await statusOf(t.shoot(phone, { capturedAt: at(-2.5 * HOUR) })),
+    ).toBe(200);
+
     // More than a day after the reveal: too late.
     await t.settings({ revealAt: at(-25 * HOUR) });
     expect(await statusOf(t.shoot(phone, { capturedAt: at(-2 * HOUR) }))).toBe(

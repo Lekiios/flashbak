@@ -28,6 +28,9 @@ All notable changes to Flashbak are recorded here. The format follows
 - Wind gesture (Q11): a thumb wheel to swipe after each shot arms the next one, with clicks and haptics on Android.
 - Photos encoded on the phone (Q15): a full JPEG (longest side 2048 px) and an album one (1024 px), sent in order and retried while the page stays open.
 - Collective counter (Q13): the camera screen shows how many photos the whole party has taken. The page refreshes it every 5 seconds, which also brings the organizer's roll and session changes to phones already shooting.
+- Offline capture (Q16): every shot is saved on the phone (IndexedDB) before it is sent, and leaves only once the server has it; a closed tab or a reload loses nothing. Sending is retried on load, when the network returns, when the page comes back and every 30 seconds. Each confirmed shot shows "Photo n°N au labo ✓"; offline, the screen says how many photos wait on the phone.
+- Service worker (Q18): the page reopens without network after a first visit, on the guest's last known state; on Android, Background Sync sends waiting shots even with the page closed.
+- The "roll at the lab" screen gives the reveal time (Q19).
 
 ### Fixed
 

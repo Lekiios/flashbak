@@ -7,70 +7,112 @@ import {
   isRetryable,
   type PendingShot,
   type QueueEvent,
+  type SendResult,
   ShotQueue,
 } from "./ShotQueue.ts";
+import { MemoryShotStore, openShotStore } from "./shotStore.ts";
+
+/** A timer on top of load, online and visibility (D-005). */
+const RETRY_EVERY_MS = 30_000;
+
+/** Shared with the service worker (public/sw.js). */
+export const SYNC_TAG = "flashbak-upload";
 
 const asFile = (blob: Blob, name: string) =>
   new File([blob], name, { type: "image/jpeg" });
 
+/** Android's Background Sync, a bonus: never the only way shots leave (D-005). */
+const askBackgroundSync = async () => {
+  try {
+    const registration = await navigator.serviceWorker?.ready;
+    const sync = (
+      registration as
+        | (ServiceWorkerRegistration & {
+            sync?: { register: (tag: string) => Promise<void> };
+          })
+        | undefined
+    )?.sync;
+    await sync?.register(SYNC_TAG);
+  } catch {
+    // No service worker or no Background Sync (iOS): the page sends them.
+  }
+};
+
 /**
  * One queue for the whole page, so shots keep going to the lab when the
- * camera screen gives way to the roll-full one. Retried when the phone comes
- * back online or back to the page (D-005).
+ * camera screen gives way to another. Shots are saved in IndexedDB before
+ * anything else, and whatever an earlier visit left is sent on load.
  */
 export const useShotQueue = (onEvent: (event: QueueEvent) => void) => {
   const api = useClient<GuestController>();
   const [pending, setPending] = useState(0);
+  const pendingRef = useRef(0);
+  pendingRef.current = pending;
   const listener = useRef(onEvent);
   listener.current = onEvent;
+  const queue = useRef<Promise<{ queue: ShotQueue; kept: boolean }>>(undefined);
 
-  const queue = useRef<ShotQueue>(undefined);
-  queue.current ??= new ShotQueue(
-    async (shot: PendingShot) => {
-      try {
-        const res = await api.uploadShot({
-          body: {
-            clientId: shot.clientId,
-            shotNumber: shot.shotNumber,
-            capturedAt: shot.capturedAt,
-            full: asFile(shot.full, `${shot.clientId}-full.jpg`),
-            album: asFile(shot.album, `${shot.clientId}-album.jpg`),
-          },
-        });
-        return { ok: true, roll: res.roll };
-      } catch (error) {
-        const status = statusOf(error);
-        return { ok: false, retry: isRetryable(status), status };
-      }
-    },
-    (event) => {
-      setPending(event.pending);
-      listener.current(event);
-    },
-  );
+  const send = async (shot: PendingShot): Promise<SendResult> => {
+    try {
+      const res = await api.uploadShot({
+        body: {
+          clientId: shot.clientId,
+          shotNumber: shot.shotNumber,
+          capturedAt: shot.capturedAt,
+          full: asFile(shot.full, `${shot.clientId}-full.jpg`),
+          album: asFile(shot.album, `${shot.clientId}-album.jpg`),
+        },
+      });
+      return { ok: true, roll: res.roll };
+    } catch (error) {
+      const status = statusOf(error);
+      return { ok: false, retry: isRetryable(status), status };
+    }
+  };
+
+  // Opened in the browser only: the page is rendered on the server too.
+  const get = () =>
+    (queue.current ??= openShotStore().then((store) => ({
+      queue: new ShotQueue(store, send, (event) => {
+        setPending(event.pending);
+        listener.current(event);
+      }),
+      kept: !(store instanceof MemoryShotStore),
+    })));
 
   useEffect(() => {
-    const current = queue.current;
+    void get().then(({ queue }) => queue.load());
     const flush = () => {
-      if (!document.hidden) void current?.flush();
+      if (!document.hidden) void get().then(({ queue }) => queue.flush());
     };
-    // Closing the tab would lose what is not sent yet (no IndexedDB until E3).
+    const timer = setInterval(flush, RETRY_EVERY_MS);
+    // Only when the phone cannot keep shots (private mode without IndexedDB).
+    let kept = true;
+    void get().then((q) => {
+      kept = q.kept;
+    });
     const warn = (event: BeforeUnloadEvent) => {
-      if (current?.pending) event.preventDefault();
+      if (!kept && pendingRef.current > 0) event.preventDefault();
     };
     window.addEventListener("online", flush);
     document.addEventListener("visibilitychange", flush);
     window.addEventListener("beforeunload", warn);
     return () => {
+      clearInterval(timer);
       window.removeEventListener("online", flush);
       document.removeEventListener("visibilitychange", flush);
       window.removeEventListener("beforeunload", warn);
-      current?.dispose();
+      void queue.current?.then(({ queue }) => queue.dispose());
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- once per page
   }, []);
 
   return {
     pending,
-    add: (shot: PendingShot) => queue.current?.add(shot),
+    add: async (shot: PendingShot) => {
+      const { queue } = await get();
+      await queue.add(shot);
+      void askBackgroundSync();
+    },
   };
 };
