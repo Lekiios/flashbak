@@ -90,9 +90,44 @@ export const SettingsTab = (props: {
     expected !== e.expectedGuests ||
     retention !== e.retentionDays;
 
-  const submit = (event: FormEvent) => {
+  const isOpen = e.phase === "open";
+  const isRevealed = e.phase === "revealed";
+
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    void save({
+    const nowMs = clock.nowMillis();
+    const nextReveal = fromLocalInput(reveal);
+    const revealMs = nextReveal ? Date.parse(nextReveal) : undefined;
+    // Moving the reveal away hides an album everyone is looking at.
+    if (
+      isRevealed &&
+      (revealMs === undefined || revealMs > nowMs) &&
+      !(await ask({
+        title: "Cacher l'album ?",
+        message:
+          "L'album est révélé : avec cette date, il redevient caché jusqu'à la nouvelle révélation.",
+        confirmLabel: "Cacher l'album",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    // A retention already over: the hourly job deletes everything.
+    if (
+      revealMs !== undefined &&
+      !e.purged &&
+      e.photos > 0 &&
+      revealMs + retention * 86_400_000 <= nowMs &&
+      !(await ask({
+        title: "Effacer l'album ?",
+        message: `Avec ${retention} jour(s) de conservation, la date d'effacement est déjà passée : toutes les photos, le zip et les invités seront effacés dans l'heure. Impossible à annuler.`,
+        confirmLabel: "Enregistrer et effacer",
+        danger: true,
+      }))
+    ) {
+      return;
+    }
+    await save({
       name,
       // Sent only when changed: an unchanged one needs no new hash.
       ...(password && password !== e.password ? { password } : {}),
@@ -107,10 +142,6 @@ export const SettingsTab = (props: {
   };
 
   const now = () => clock.nowISOString();
-
-  const isOpen = e.phase === "open";
-
-  const isRevealed = e.phase === "revealed";
 
   const open = async () => {
     const patch = openNowPatch(e, clock.nowMillis());
@@ -159,7 +190,7 @@ export const SettingsTab = (props: {
     const ok = await ask({
       title: "Tout effacer ?",
       message:
-        "Toutes les photos, tous les invités et tous les réglages (nom, mot de passe, dates) sont effacés. Le lien d'invitation actuel ne marchera plus. Impossible à annuler.",
+        "Toutes les photos, tous les invités et tous les réglages (nom, mot de passe, dates) sont effacés, et la session se termine. Le lien d'invitation actuel ne marchera plus. Impossible à annuler.",
       confirmLabel: "Tout effacer",
       danger: true,
       typeWord: "RESET",
@@ -173,7 +204,7 @@ export const SettingsTab = (props: {
       props.onChange(done.event);
       await props.onReset();
       setMessage(
-        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés. Choisis un nouveau mot de passe pour rouvrir.`,
+        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés, session terminée. Choisis un mot de passe, puis rouvre la session.`,
       );
     } catch {
       setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
@@ -193,10 +224,14 @@ export const SettingsTab = (props: {
         <button
           type="button"
           onClick={() => void open()}
-          disabled={busy || isOpen}
+          disabled={busy || isOpen || !e.hasPassword}
           className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          {isOpen ? "▶︎ Session en cours" : "▶︎ Ouvrir la session maintenant"}
+          {isOpen
+            ? "▶︎ Session en cours"
+            : e.hasPassword
+              ? "▶︎ Ouvrir la session maintenant"
+              : "▶︎ Ouvrir (choisis d'abord le mot de passe)"}
         </button>
         <button
           type="button"
@@ -209,14 +244,18 @@ export const SettingsTab = (props: {
         <button
           type="button"
           onClick={() => void revealNow()}
-          disabled={busy || isRevealed || e.phase === "before"}
+          disabled={
+            busy || isRevealed || e.phase === "before" || e.photos === 0
+          }
           className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
         >
           {isRevealed
             ? "✨ Album révélé"
             : e.phase === "before"
               ? "✨ Révéler (la session n'a pas commencé)"
-              : "✨ Révéler maintenant"}
+              : e.photos === 0
+                ? "✨ Révéler (aucune photo pour l'instant)"
+                : "✨ Révéler maintenant"}
         </button>
         <p className="text-xs text-stone-500">
           Session : {when(e.sessionStartsAt)} → {when(e.sessionEndsAt)} ·
@@ -224,7 +263,7 @@ export const SettingsTab = (props: {
         </p>
       </section>
 
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={(ev) => void submit(ev)} className="space-y-4">
         <h2 className="text-sm font-bold text-stone-400 uppercase">Réglages</h2>
         <Label text="Nom de la soirée">
           <input
@@ -319,7 +358,7 @@ export const SettingsTab = (props: {
           />
         </Label>
         <p className="text-xs text-stone-500">
-          {e.purgedAt && e.expiresAt && e.purgedAt >= e.expiresAt
+          {e.purged && e.purgedAt
             ? `Album effacé le ${longDate(e.purgedAt)} : photos, zip et invités.`
             : e.expiresAt
               ? `Effacement automatique le ${longDate(e.expiresAt)} : photos, zip et invités. Pense à lancer yarn backup:purge sur l'ordinateur.`
@@ -342,8 +381,8 @@ export const SettingsTab = (props: {
         <p className="text-sm text-stone-400">
           Efface toutes les photos ({e.photos} aujourd'hui), oublie tous les
           invités et remet tous les réglages par défaut : nom, mot de passe,
-          dates, pellicules. Il faudra un nouveau mot de passe et un nouveau
-          lien d'invitation.
+          dates, pellicules, et termine la session. Il faudra un nouveau mot de
+          passe, un nouveau lien d'invitation, puis rouvrir la session.
         </p>
         <button
           type="button"

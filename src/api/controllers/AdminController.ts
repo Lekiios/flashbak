@@ -52,6 +52,8 @@ export class AdminController {
     /** When everything is deleted (Q29); unset before a reveal is set. */
     expiresAt: z.datetime().optional(),
     purgedAt: z.datetime().optional(),
+    /** The current reveal's album was deleted by the retention. */
+    purged: z.boolean(),
     photoCap: z.integer(),
     photos: z.integer(),
     sessionStartsAt: z.datetime().optional(),
@@ -111,6 +113,7 @@ export class AdminController {
       retentionDays: event.retentionDays,
       expiresAt: this.events.expiresAt(event),
       purgedAt: event.purgedAt,
+      purged: this.events.isPurged(event),
       photoCap: this.events.photoCap(event),
       photos: await this.rolls.partyTotal(),
       sessionStartsAt: event.sessionStartsAt,
