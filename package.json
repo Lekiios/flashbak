@@ -8,7 +8,8 @@
     "test": "alepha test",
     "lint": "alepha lint",
     "typecheck": "alepha typecheck",
-    "verify": "alepha verify"
+    "verify": "alepha verify",
+    "backup": "bash scripts/backup.sh"
   },
   "dependencies": {
     "alepha": "^0.41.0",

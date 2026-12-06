@@ -290,21 +290,33 @@ Photos are **not** sent to the cloud. With no S3 bucket configured in Bay
 `storage/` directory under Bay's root, which is on the USB key (`/mnt/ssd/bay`).
 Nothing to configure here. Just **don't** run `bay config s3:apps`.
 
-Find the folder after the first deploy:
+The app's folder (checked on the first deploy, 2026-12-06):
 
-```bash
-sudo find /mnt/ssd/bay -maxdepth 5 -type d -name storage
+```
+/mnt/ssd/bay/apps/flashbak-production/
+├── data/app.db        # SQLite database
+├── storage/           # uploaded files, one folder per $storage (e.g. spike-photos/)
+├── releases/          # the last releases, for rollback
+└── scratch/
 ```
 
 **Backups.** Bay only backs up to S3, so without a bucket it backs up nothing.
 The USB key is the only copy of the photos. From the party night until the end
-of the 30 days, copy the app's data to the laptop:
+of the 30 days, copy the app's data to the laptop.
+
+One command, from the project folder on the laptop:
 
 ```bash
-# on the laptop; uses the admin alias "pi" and sudo on the Pi to read the app's files
-mkdir -p ~/flashbak-backup
-rsync -a --info=progress2 --rsync-path="sudo rsync" pi:/mnt/ssd/bay/ ~/flashbak-backup/bay/
+yarn backup
 ```
+
+It asks for the Pi's sudo password once (`ssh -t pi sudo -v`), then rsyncs the
+app's `storage/` and `data/` to `~/flashbak-backup/` ([scripts/backup.sh](../scripts/backup.sh)).
+Files are only added or updated, never deleted. Bay's certificates and state
+stay on the Pi. Tested 2026-12-06: the copied `app.db` passes
+`PRAGMA integrity_check` (rollback journal, not WAL, so the file alone is enough).
+
+Backups are manual, on purpose: there are only two runs to do.
 
 Run it the morning after the party, before the reveal, and again after the
 24 h late-photo window. `sudo bay status` will warn that uploads aren't backed
@@ -338,7 +350,8 @@ npx alepha infra login --env production   # checks the SSH key, group and socket
 npx alepha deploy --env production
 ```
 
-Then on the Pi, cap the app's memory (1 GB total, shared with Docker and Bay):
+Then on the Pi, cap the app's memory (1 GB total, shared with Docker and Bay).
+Done 2026-12-06; the cap survives redeploys:
 
 ```bash
 sudo BAY_SOCKET=/run/bay/control.sock bay harden flashbak/production --memory 384m
@@ -348,7 +361,7 @@ sudo BAY_SOCKET=/run/bay/control.sock bay harden flashbak/production --memory 38
 
 ```bash
 H=https://elsl-server.freeboxos.fr; T=<SPIKE_TOKEN>
-curl -k $H/health
+curl -k $H/   # Bay answers 404 for /health on the public side, by design
 curl -k -H "x-spike-token: $T" -F 'file=@photo.jpg;type=image/jpeg' $H/api/spike/photo
 curl -k -H "x-spike-token: $T" $H/api/spike/photos
 curl -k -H "x-spike-token: $T" -H 'content-type: application/json' -d '{"to":"you@gmail.com"}' $H/api/spike/email   # later, once Flashbak is set up (Q28)
@@ -356,9 +369,13 @@ curl -k -H "x-spike-token: $T" -H 'content-type: application/json' -d '{"to":"yo
 
 Expected results:
 
+- `/` answers 200 (the placeholder page).
+- The upload answers `{"id":…,"size":…}`, the count goes up, a wrong token gets 401.
 - The photo appears under the app's `storage/spike-photos/` on `/mnt/ssd/bay` (step 10).
-- The email arrives, and not in spam.
-- `sudo bay status` shows no warnings.
+- The email arrives, and not in spam (later, Q28).
+- `bay status` warns that backups never ran: expected, there is no S3 destination
+  (photos are backed up by rsync, step 10). After the first deploy, acknowledge the
+  empty database once with `bay restore flashbak/production --dismiss`.
 
 `-k` is only needed while the certificate comes from staging.
 
@@ -369,16 +386,16 @@ Expected results:
 sudo systemctl daemon-reload && sudo systemctl restart bay
 ```
 
-Redeploy once, and check that `curl https://elsl-server.freeboxos.fr/health` works without `-k`.
+Redeploy once, and check that `curl -I https://elsl-server.freeboxos.fr/` works without `-k`.
 
 ## Day-to-day
 
-| What                                  | Command (on the Pi, with `BAY_SOCKET=/run/bay/control.sock`)                 |
-| ------------------------------------- | ---------------------------------------------------------------------------- |
-| Health                                | `sudo bay status`, `sudo bay doctor`                                         |
-| App logs                              | `sudo bay logs flashbak/production`                                          |
-| Bay logs                              | `journalctl -u bay -f`                                                       |
-| Memory                                | `free -h`, `docker stats --no-stream`                                        |
-| Disk                                  | `df -h /mnt/ssd`                                                             |
-| Copy photos to the laptop             | `rsync -a --rsync-path="sudo rsync" pi:/mnt/ssd/bay/ ~/flashbak-backup/bay/` |
-| Clock (the reveal time depends on it) | `timedatectl` must say "System clock synchronized: yes"                      |
+| What                                  | Command (on the Pi, with `BAY_SOCKET=/run/bay/control.sock`) |
+| ------------------------------------- | ------------------------------------------------------------ |
+| Health                                | `sudo bay status`, `sudo bay doctor`                         |
+| App logs                              | `sudo bay logs flashbak/production`                          |
+| Bay logs                              | `journalctl -u bay -f`                                       |
+| Memory                                | `free -h`, `docker stats --no-stream`                        |
+| Disk                                  | `df -h /mnt/ssd`                                             |
+| Copy photos to the laptop             | `yarn backup` (from the project folder)                      |
+| Clock (the reveal time depends on it) | `timedatectl` must say "System clock synchronized: yes"      |
