@@ -112,6 +112,22 @@ export const SettingsTab = (props: {
     ) {
       return;
     }
+    // The first password opens a session with no start date: say so.
+    const startMs = fromLocalInput(starts);
+    if (
+      !e.hasPassword &&
+      password &&
+      !isRevealed &&
+      (startMs === null || Date.parse(startMs) <= nowMs) &&
+      !(await ask({
+        title: "Ouvrir la session ?",
+        message:
+          "Sans date de début, les invités peuvent photographier dès l'enregistrement. Pour ouvrir plus tard, choisis une date de début.",
+        confirmLabel: "Enregistrer et ouvrir",
+      }))
+    ) {
+      return;
+    }
     // A retention already over: the hourly job deletes everything.
     if (
       revealMs !== undefined &&
@@ -190,7 +206,7 @@ export const SettingsTab = (props: {
     const ok = await ask({
       title: "Tout effacer ?",
       message:
-        "Toutes les photos, tous les invités et tous les réglages (nom, mot de passe, dates) sont effacés, et la session se termine. Le lien d'invitation actuel ne marchera plus. Impossible à annuler.",
+        "Toutes les photos, tous les invités et tous les réglages (nom, mot de passe, dates) sont effacés, et la session s'arrête. Le lien d'invitation actuel ne marchera plus. Impossible à annuler.",
       confirmLabel: "Tout effacer",
       danger: true,
       typeWord: "RESET",
@@ -204,7 +220,7 @@ export const SettingsTab = (props: {
       props.onChange(done.event);
       await props.onReset();
       setMessage(
-        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés, session terminée. Choisis un mot de passe, puis rouvre la session.`,
+        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés, session arrêtée. Elle rouvre quand tu choisis un mot de passe.`,
       );
     } catch {
       setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
@@ -381,8 +397,8 @@ export const SettingsTab = (props: {
         <p className="text-sm text-stone-400">
           Efface toutes les photos ({e.photos} aujourd'hui), oublie tous les
           invités et remet tous les réglages par défaut : nom, mot de passe,
-          dates, pellicules, et termine la session. Il faudra un nouveau mot de
-          passe, un nouveau lien d'invitation, puis rouvrir la session.
+          dates, pellicules ; la session s'arrête. Elle ne rouvre qu'avec un
+          nouveau mot de passe et un nouveau lien d'invitation.
         </p>
         <button
           type="button"
