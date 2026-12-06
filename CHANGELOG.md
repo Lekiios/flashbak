@@ -37,9 +37,11 @@ All notable changes to Flashbak are recorded here. The format follows
 - Moderation (Q22): every photo with its photographer, hide or show it, download the full size, delete it with both files.
 - Abuse controls (Q23): a blocked device cannot upload; the whole event stops at a photo cap (expected guests' rolls + 10 %); one phone cannot send two shots less than 1.5 s apart.
 - `GET/PATCH /api/admin/event`, `/api/admin/guests`, `/api/admin/photos` and `/api/admin/photos/:id/:size`, with the `X-Admin-Token` header or the organizer cookie.
+- Reset (`/orga` → Réglages → "Tout effacer…", or `POST /api/admin/reset` with `{"confirm":"RESET"}`): deletes every photo with its files and forgets every guest; the settings stay. Guests reopen the invitation link for a new roll; a shot still waiting on a phone from before the reset is refused for good (410) and leaves the phone.
 
 ### Fixed
 
+- "Ouvrir la session maintenant" reopens a session that was ended or revealed: it clears an end or reveal time already passed (asking first when the album was revealed).
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
 - The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
 

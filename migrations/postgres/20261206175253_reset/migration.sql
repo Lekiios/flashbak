@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "reset_at" timestamp with time zone;

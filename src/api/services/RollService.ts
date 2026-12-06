@@ -2,7 +2,7 @@ import { $inject, type FileLike } from "alepha";
 import { $storage } from "alepha/api/files";
 import { DateTimeProvider } from "alepha/datetime";
 import { $repository } from "alepha/orm";
-import { ConflictError, ForbiddenError } from "alepha/server";
+import { ConflictError, ForbiddenError, HttpError } from "alepha/server";
 
 import type { DeviceRow } from "../entities/deviceEntity.ts";
 import type { EventRow } from "../entities/eventEntity.ts";
@@ -96,6 +96,7 @@ export class RollService {
         return { photo: existing, roll: await this.roll(device, event) };
       }
 
+      this.checkReset(event, shot.capturedAt);
       this.checkWindow(event, shot.capturedAt);
       const before = await this.roll(device, event);
       if (before.remaining <= 0) throw new ConflictError("Roll full");
@@ -128,6 +129,19 @@ export class RollService {
    * Shots are taken while the session is open; one taken offline before the
    * end may still arrive later, up to a day after the reveal.
    */
+  /**
+   * A phone that waited with shots from before a reset sends them later: they
+   * belong to a party that was wiped, so they leave the phone without a trace.
+   */
+  protected checkReset(event: EventRow, capturedAt: string) {
+    if (event.resetAt && Date.parse(capturedAt) < Date.parse(event.resetAt)) {
+      throw new HttpError(
+        { status: 410 },
+        { message: "Taken before the event was reset" },
+      );
+    }
+  }
+
   protected checkWindow(event: EventRow, capturedAt: string) {
     const now = this.time.nowMillis();
     const at = (value?: string) => (value ? Date.parse(value) : undefined);

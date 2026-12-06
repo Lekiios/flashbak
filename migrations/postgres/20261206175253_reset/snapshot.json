@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "417c8ba6-6b94-4bc0-9e0e-928e54750f49",
+  "prevIds": ["f2b99265-e60e-4c10-ba5c-c1fc40a1e068"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "events", "reset_at"],
+      "writes": [
+        "s|col|public.events.reset_at",
+        "n|col|public.events.reset_at",
+        "e|col|public.events.reset_at"
+      ],
+      "reads": ["n|tbl|public.events", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "reset_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

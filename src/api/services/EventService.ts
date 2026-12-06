@@ -66,6 +66,14 @@ export class EventService {
     });
   }
 
+  /** Records a reset (see eventEntity.resetAt): settings stay as they are. */
+  async markReset(): Promise<EventRow> {
+    await this.get();
+    return await this.events.updateById(EVENT_ID, {
+      resetAt: this.time.nowISOString(),
+    });
+  }
+
   /**
    * Most photos the whole event takes (D-009, Q23): every guest's roll, the
    * birthday person's bigger one, plus 10 %. 19 × 15 + 20 → 336. Integer math: 380 × 1.1 in floats is 418.00…06.

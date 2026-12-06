@@ -21,6 +21,11 @@ export const eventEntity = $entity({
     sessionStartsAt: z.datetime().optional(),
     sessionEndsAt: z.datetime().optional(),
     revealAt: z.datetime().optional(),
+    /**
+     * When the organizer last wiped guests and photos. A shot taken before it
+     * belongs to a run that is gone: it is refused for good (410).
+     */
+    resetAt: z.datetime().optional(),
     createdAt: db.createdAt(),
     updatedAt: db.updatedAt(),
   }),
