@@ -1,0 +1,256 @@
+import { useEffect, useRef, useState } from "react";
+
+import { encode, type Encoded, grabFrame } from "../camera/capture.ts";
+import { buzz, CameraSounds } from "../camera/sounds.ts";
+import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
+import { Shell } from "./Shell.tsx";
+import { WindWheel } from "./WindWheel.tsx";
+
+/** How long the phone's light stays on before the frame, so exposure adapts. */
+const TORCH_LEAD_MS = 250;
+
+/**
+ * The disposable camera (F2, F4): viewfinder, big shutter, shot counter,
+ * flash, and the wheel to wind before the next shot. No preview: the photo
+ * goes to the lab as soon as it is taken (F5).
+ */
+export const CameraScreen = (props: {
+  remaining: number;
+  size: number;
+  pending: number;
+  /** Just came from the first-use screen, which already explained the prompt. */
+  autoStart: boolean;
+  onShot: (shot: Encoded & { capturedAt: string }) => void;
+}) => {
+  const camera = useCamera();
+  const sounds = useRef(new CameraSounds()).current;
+  const [wound, setWound] = useState(true);
+  const [flashOn, setFlashOn] = useState(true);
+  const [flashing, setFlashing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [aspect, setAspect] = useState(3 / 4);
+  const [failed, setFailed] = useState(false);
+
+  const { start } = camera;
+  useEffect(() => {
+    if (props.autoStart) {
+      void start();
+      return;
+    }
+    void cameraAlreadyAllowed().then((allowed) => {
+      if (allowed) void start();
+    });
+  }, [props.autoStart, start]);
+
+  const shoot = async () => {
+    const video = camera.videoRef.current;
+    if (!video || !wound || busy || camera.status !== "live") return;
+    setBusy(true);
+    setWound(false);
+    setFailed(false);
+    try {
+      const useTorch = flashOn && camera.torch;
+      if (useTorch) {
+        await camera.setTorch(true);
+        await new Promise((resolve) => setTimeout(resolve, TORCH_LEAD_MS));
+      }
+      const capturedAt = new Date().toISOString();
+      const frame = grabFrame(video);
+      sounds.shutter();
+      buzz(20);
+      setFlashing(true);
+      setTimeout(() => setFlashing(false), 350);
+      if (useTorch) void camera.setTorch(false);
+      // Encoding runs while the guest winds the wheel.
+      props.onShot({ ...(await encode(frame)), capturedAt });
+    } catch {
+      setFailed(true);
+      setWound(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (camera.status === "denied") return <DeniedScreen onRetry={start} />;
+  if (camera.status === "unavailable")
+    return <UnavailableScreen onRetry={start} />;
+
+  const live = camera.status === "live";
+  const ready = live && wound && !busy;
+
+  return (
+    <main className="relative flex min-h-dvh flex-col bg-stone-900 text-stone-100 select-none">
+      <header className="flex items-center justify-between px-5 pt-5">
+        <span className="text-sm font-black tracking-[0.3em] text-amber-400">
+          FLASHBAK
+        </span>
+        <Counter remaining={props.remaining} size={props.size} />
+      </header>
+
+      <div className="flex flex-1 items-center justify-center px-5 py-4">
+        <div
+          className="relative w-full max-w-sm overflow-hidden rounded-2xl border-4 border-stone-950 bg-black shadow-inner"
+          style={{ aspectRatio: String(aspect) }}
+        >
+          <video
+            ref={camera.show}
+            playsInline
+            muted
+            autoPlay
+            onLoadedMetadata={(e) => {
+              const v = e.currentTarget;
+              if (v.videoWidth && v.videoHeight)
+                setAspect(v.videoWidth / v.videoHeight);
+            }}
+            className={`h-full w-full object-cover ${live ? "" : "invisible"}`}
+          />
+          {!live && (
+            <IntroOverlay
+              starting={camera.status === "starting"}
+              onStart={start}
+            />
+          )}
+          {live && !wound && !busy && (
+            <div className="absolute inset-x-0 bottom-3 text-center text-sm text-amber-200 drop-shadow">
+              Fais tourner la molette pour la photo suivante
+            </div>
+          )}
+        </div>
+      </div>
+
+      {failed && (
+        <p className="px-5 text-center text-sm text-amber-300">
+          La photo n'est pas partie, réessaie.
+        </p>
+      )}
+      {props.pending > 0 && (
+        <p className="px-5 text-center text-xs text-stone-400">
+          {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
+          labo…
+        </p>
+      )}
+
+      <footer className="flex items-end justify-between px-8 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <button
+          type="button"
+          onClick={() => setFlashOn((on) => !on)}
+          aria-pressed={flashOn}
+          aria-label={flashOn ? "Flash activé" : "Flash désactivé"}
+          className={`mb-6 h-14 w-14 rounded-full border-2 text-2xl ${
+            flashOn
+              ? "border-amber-400 text-amber-300"
+              : "border-stone-600 text-stone-600"
+          }`}
+        >
+          ⚡
+        </button>
+        <button
+          type="button"
+          onClick={() => void shoot()}
+          disabled={!ready}
+          aria-label="Prendre la photo"
+          className="h-24 w-24 rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition active:scale-90 disabled:bg-stone-600 disabled:ring-0"
+        />
+        <WindWheel
+          wound={wound}
+          sounds={sounds}
+          onWound={() => setWound(true)}
+        />
+      </footer>
+
+      {flashing && (
+        <div className="pointer-events-none fixed inset-0 animate-[flash_350ms_ease-out_forwards] bg-white" />
+      )}
+      <style>
+        {"@keyframes flash { from { opacity: 1 } to { opacity: 0 } }"}
+      </style>
+    </main>
+  );
+};
+
+/** The shots left, in a little window like the film counter (F2). */
+const Counter = (props: { remaining: number; size: number }) => (
+  <div
+    className="flex items-baseline gap-1 rounded-md border-2 border-stone-950 bg-stone-950 px-3 py-1"
+    aria-label={`${props.remaining} poses restantes sur ${props.size}`}
+  >
+    <span className="font-mono text-2xl font-bold tabular-nums text-amber-400">
+      {String(props.remaining).padStart(2, "0")}
+    </span>
+    <span className="text-xs text-stone-500">/{props.size}</span>
+  </div>
+);
+
+/** Said before the browser's own prompt, so the guest knows to accept (F2). */
+const IntroOverlay = (props: { starting: boolean; onStart: () => void }) => (
+  <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
+    <p className="text-4xl">📷</p>
+    <p className="text-stone-300">
+      Ton navigateur va te demander la caméra : appuie sur{" "}
+      <strong>Autoriser</strong>.
+    </p>
+    <button
+      type="button"
+      onClick={props.onStart}
+      disabled={props.starting}
+      className="rounded-xl bg-amber-400 px-6 py-4 text-lg font-bold text-stone-950 disabled:opacity-40"
+    >
+      {props.starting ? "…" : "Ouvrir l'appareil"}
+    </button>
+  </div>
+);
+
+const DeniedScreen = (props: { onRetry: () => void }) => (
+  <Shell>
+    <h1 className="text-2xl font-bold">La caméra est bloquée</h1>
+    <p className="mt-3 text-stone-300">
+      Flashbak a besoin de ta caméra pour prendre les photos. Pour l'autoriser :
+    </p>
+    <div className="mt-5 space-y-3 text-left text-sm text-stone-300">
+      <p className="rounded-xl bg-stone-900 p-4">
+        <strong className="text-stone-100">iPhone (Safari)</strong> : touche{" "}
+        <strong>aA</strong> dans la barre d'adresse → Réglages du site web →
+        Caméra → <strong>Autoriser</strong>, puis recharge la page.
+      </p>
+      <p className="rounded-xl bg-stone-900 p-4">
+        <strong className="text-stone-100">Android (Chrome)</strong> : touche le
+        cadenas ou les réglages à gauche de l'adresse → Autorisations → Caméra →{" "}
+        <strong>Autoriser</strong>.
+      </p>
+    </div>
+    <div className="mt-6 flex flex-col gap-3">
+      <button
+        type="button"
+        onClick={props.onRetry}
+        className="rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
+      >
+        Réessayer
+      </button>
+      <button
+        type="button"
+        onClick={() => location.reload()}
+        className="text-sm text-stone-400 underline"
+      >
+        Recharger la page
+      </button>
+    </div>
+  </Shell>
+);
+
+const UnavailableScreen = (props: { onRetry: () => void }) => (
+  <Shell>
+    <h1 className="text-2xl font-bold">Pas de caméra</h1>
+    <p className="mt-3 text-stone-300">
+      {window.isSecureContext
+        ? "La caméra est introuvable ou déjà utilisée. Ferme les autres apps qui filment, puis réessaie."
+        : "Ouvre le lien d'invitation en https, la caméra n'est pas disponible autrement."}
+    </p>
+    <button
+      type="button"
+      onClick={props.onRetry}
+      className="mt-6 w-full rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
+    >
+      Réessayer
+    </button>
+  </Shell>
+);

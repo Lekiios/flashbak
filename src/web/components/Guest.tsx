@@ -1,0 +1,143 @@
+import { useClient } from "alepha/react";
+import { useEffect, useState } from "react";
+
+import type { GuestController } from "../../api/controllers/GuestController.ts";
+import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
+import { useShotQueue } from "../camera/useShotQueue.ts";
+import { CameraScreen } from "./CameraScreen.tsx";
+import { FirstUseScreen } from "./FirstUseScreen.tsx";
+import { LockedScreen } from "./LockedScreen.tsx";
+import { ReadyScreen } from "./ReadyScreen.tsx";
+import { Shell } from "./Shell.tsx";
+
+/**
+ * The guest page (F1, D-006). Reads the event password from the link fragment
+ * (#k=…), exchanges it once for the device cookie, and removes it from the
+ * address bar so it is not shared by accident.
+ */
+const Guest = () => {
+  const api = useClient<GuestController>();
+  const [state, setState] = useState<GuestState>();
+  const [linkError, setLinkError] = useState(false);
+  const [justJoined, setJustJoined] = useState(false);
+
+  const refresh = () => {
+    api
+      .getState()
+      .then(setState)
+      .catch(() => undefined);
+  };
+  const shots = useShotQueue((event) => {
+    if (event.type === "stored") {
+      setState((prev) =>
+        prev?.guest
+          ? { ...prev, guest: { ...prev.guest, roll: event.roll } }
+          : prev,
+      );
+    }
+    // Roll full or session over: the server knows best, ask it.
+    if (event.type === "refused") refresh();
+  });
+
+  useEffect(() => {
+    const run = async () => {
+      const key = new URLSearchParams(window.location.hash.slice(1)).get("k");
+      if (key !== null) {
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+      }
+      // State first: it hands a locked browser its visitor cookie.
+      const current = await api.getState();
+      if (current.access !== "locked" || !key) {
+        setState(current);
+        return;
+      }
+      try {
+        setState(await api.unlock({ body: { password: key } }));
+      } catch {
+        setLinkError(true);
+        setState(current);
+      }
+    };
+    run().catch(() => setState(undefined));
+    // An invitation link tapped while this page is already open only changes
+    // the fragment: no reload, so listen for it.
+    const onHash = () => {
+      run().catch(() => setState(undefined));
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [api]);
+
+  if (!state) {
+    return (
+      <Shell>
+        <p className="animate-pulse text-stone-400">
+          Chargement de la pellicule…
+        </p>
+      </Shell>
+    );
+  }
+
+  if (state.access === "blocked") {
+    return (
+      <Shell>
+        <h1 className="text-2xl font-bold">Appareil bloqué</h1>
+        <p className="mt-3 text-stone-300">
+          L'organisateur a bloqué cet appareil. Va le voir si c'est une erreur.
+        </p>
+      </Shell>
+    );
+  }
+
+  if (state.access === "locked") {
+    return <LockedScreen linkError={linkError} onUnlocked={setState} />;
+  }
+
+  if (!state.guest?.firstName) {
+    return (
+      <FirstUseScreen
+        onDone={(next) => {
+          setJustJoined(true);
+          setState(next);
+        }}
+      />
+    );
+  }
+
+  // Shots taken but not yet counted by the server still come off the roll.
+  const roll = state.guest.roll;
+  const remaining = Math.max(0, roll.remaining - shots.pending);
+
+  if (state.event.phase === "open" && remaining > 0) {
+    return (
+      <CameraScreen
+        remaining={remaining}
+        size={roll.size}
+        pending={shots.pending}
+        autoStart={justJoined}
+        onShot={(shot) =>
+          shots.add({
+            clientId: crypto.randomUUID(),
+            shotNumber: roll.used + shots.pending + 1,
+            ...shot,
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <ReadyScreen
+      state={state}
+      remaining={remaining}
+      pending={shots.pending}
+      onChange={setState}
+    />
+  );
+};
+
+export default Guest;
