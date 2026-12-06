@@ -158,7 +158,10 @@ describe("first use (Q9)", () => {
       body: { firstName: "  Léa ", email: "" },
       headers: phone.headers(),
     });
-    expect(res.data.guest).toEqual({ firstName: "Léa" });
+    expect(res.data.guest).toEqual({
+      firstName: "Léa",
+      roll: { size: 15, used: 0, remaining: 15 },
+    });
 
     // Remembered on the device.
     expect((await t.state(phone)).guest?.firstName).toBe("Léa");

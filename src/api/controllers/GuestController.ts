@@ -1,18 +1,21 @@
 import { $inject, z } from "alepha";
 import { CryptoProvider } from "alepha/crypto";
-import { $action, UnauthorizedError } from "alepha/server";
+import { $action, ForbiddenError, UnauthorizedError } from "alepha/server";
 
 import {
   type GuestState,
   guestStateSchema,
+  rollSchema,
 } from "../schemas/guestStateSchema.ts";
 import { AccessService, type GuestAccess } from "../services/AccessService.ts";
 import { EventService } from "../services/EventService.ts";
+import { RollService } from "../services/RollService.ts";
 
 /** The guest side of event access and first use (F1, F10, D-006). */
 export class GuestController {
   protected readonly access = $inject(AccessService);
   protected readonly events = $inject(EventService);
+  protected readonly rolls = $inject(RollService);
   protected readonly crypto = $inject(CryptoProvider);
 
   protected async state(current: GuestAccess): Promise<GuestState> {
@@ -28,7 +31,11 @@ export class GuestController {
       },
       guest:
         current.access === "guest"
-          ? { firstName: current.device.firstName, email: current.device.email }
+          ? {
+              firstName: current.device.firstName,
+              email: current.device.email,
+              roll: await this.rolls.roll(current.device, event),
+            }
           : undefined,
     };
   }
@@ -87,6 +94,36 @@ export class GuestController {
         body.email || undefined,
       );
       return this.state({ access: "guest", device });
+    },
+  });
+
+  uploadShot = $action({
+    method: "POST",
+    path: "/guest/photos",
+    description:
+      "Stores one shot of the guest's roll. Safe to retry: the same clientId is stored once.",
+    schema: {
+      body: z.object({
+        clientId: z.uuid(),
+        shotNumber: z.integer().min(1).max(100),
+        capturedAt: z.datetime(),
+        full: z.file({ maxBytes: 6_000_000 }),
+        album: z.file({ maxBytes: 2_000_000 }),
+      }),
+      response: z.object({
+        clientId: z.uuid(),
+        roll: rollSchema,
+      }),
+    },
+    handler: async ({ body }) => {
+      const current = await this.access.current();
+      if (current.access === "blocked") throw new ForbiddenError("Blocked");
+      if (current.access !== "guest") throw new UnauthorizedError("No device");
+      if (!current.device.firstName) {
+        throw new ForbiddenError("A first name is needed to credit the photo");
+      }
+      const { photo, roll } = await this.rolls.upload(current.device, body);
+      return { clientId: photo.clientId, roll };
     },
   });
 }

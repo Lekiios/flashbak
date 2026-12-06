@@ -19,7 +19,6 @@ export default defineConfig({
       secrets: {
         keys: [
           "ADMIN_TOKEN",
-          "SPIKE_TOKEN",
           "EMAIL_HOST",
           "EMAIL_PORT",
           "EMAIL_SECURE",

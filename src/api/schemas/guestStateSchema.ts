@@ -1,5 +1,12 @@
 import { type Infer, z } from "alepha";
 
+/** The guest's roll, counted on the server (F3). */
+export const rollSchema = z.object({
+  size: z.integer(),
+  used: z.integer(),
+  remaining: z.integer(),
+});
+
 export const eventPhaseSchema = z.enum([
   "before",
   "open",
@@ -21,6 +28,7 @@ export const guestStateSchema = z.object({
     .object({
       firstName: z.text().optional(),
       email: z.text().optional(),
+      roll: rollSchema,
     })
     .optional(),
 });
