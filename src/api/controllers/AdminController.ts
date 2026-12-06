@@ -276,15 +276,20 @@ export class AdminController {
     method: "POST",
     path: "/admin/reset",
     description:
-      "Deletes every photo and forgets every guest; the settings stay. Asks for the word RESET.",
+      "Starts over: deletes every photo, forgets every guest and puts every setting back to its default (name, password, times). Asks for the word RESET.",
     schema: {
       headers: this.tokenHeader,
       body: z.object({ confirm: z.literal("RESET") }),
-      response: z.object({ photos: z.integer(), guests: z.integer() }),
+      response: z.object({
+        photos: z.integer(),
+        guests: z.integer(),
+        event: this.eventView,
+      }),
     },
     handler: async ({ headers }) => {
       await this.check(headers);
-      return await this.organizer.reset();
+      const done = await this.organizer.reset();
+      return { ...done, event: await this.view() };
     },
   });
 
