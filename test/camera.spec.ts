@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { ALBUM_SIDE, FULL_SIDE, fitWithin } from "../src/web/camera/capture.ts";
+import { pickMainCamera } from "../src/web/camera/pickCamera.ts";
 import {
   isRetryable,
   type PendingShot,
@@ -94,5 +95,50 @@ describe("shot queue (D-005)", () => {
     expect(isRetryable(429)).toBe(true);
     expect(isRetryable(409)).toBe(false);
     expect(isRetryable(403)).toBe(false);
+  });
+});
+
+describe("main rear camera (Q10)", () => {
+  const cams = (...labels: string[]) =>
+    labels.map((label, i) => ({ deviceId: `d${i}`, label }));
+  const pick = (...labels: string[]) => pickMainCamera(cams(...labels))?.label;
+
+  it("takes Android's lowest back camera, not the ultra-wide", () => {
+    expect(
+      pick(
+        "camera2 1, facing front",
+        "camera2 2, facing back",
+        "camera2 0, facing back",
+        "camera2 3, facing back",
+      ),
+    ).toBe("camera2 0, facing back");
+  });
+
+  it("takes the iPhone's plain back camera", () => {
+    expect(
+      pick(
+        "Front Camera",
+        "Back Triple Camera",
+        "Back Dual Wide Camera",
+        "Back Ultra Wide Camera",
+        "Back Telephoto Camera",
+        "Back Camera",
+      ),
+    ).toBe("Back Camera");
+    expect(
+      pick(
+        "Caméra avant",
+        "Caméra ultra grand-angle arrière",
+        "Caméra double grand-angle arrière",
+        "Caméra téléobjectif arrière",
+        "Caméra arrière",
+      ),
+    ).toBe("Caméra arrière");
+  });
+
+  it("keeps the browser's choice when the names say nothing", () => {
+    expect(pick("", "")).toBeUndefined();
+    expect(pick("Integrated Webcam")).toBeUndefined();
+    expect(pick("Back Ultra Wide Camera")).toBeUndefined();
   });
 });

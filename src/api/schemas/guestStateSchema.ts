@@ -29,6 +29,8 @@ export const guestStateSchema = z.object({
       firstName: z.text().optional(),
       email: z.text().optional(),
       roll: rollSchema,
+      /** Photos the whole party has taken: a number, never content (F6). */
+      partyPhotos: z.integer(),
     })
     .optional(),
 });

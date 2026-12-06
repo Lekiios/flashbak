@@ -27,10 +27,12 @@ All notable changes to Flashbak are recorded here. The format follows
 - Disposable camera screen (Q10): rear camera in the page, big shutter, film counter, flash (on screen, plus the phone's light where the browser allows it) and shutter sound; the camera prompt is explained first, and a refused permission shows how to allow it again.
 - Wind gesture (Q11): a thumb wheel to swipe after each shot arms the next one, with clicks and haptics on Android.
 - Photos encoded on the phone (Q15): a full JPEG (longest side 2048 px) and an album one (1024 px), sent in order and retried while the page stays open.
+- Collective counter (Q13): the camera screen shows how many photos the whole party has taken. The page refreshes it every 5 seconds, which also brings the organizer's roll and session changes to phones already shooting.
 
 ### Fixed
 
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
+- The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
 
 ### Removed
 
