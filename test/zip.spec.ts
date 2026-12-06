@@ -98,7 +98,11 @@ const setup = async () => {
 
   await admin.updateEvent.fetch({
     headers: token,
-    body: { password: "soiree-2027", revealAt: at(10 * HOUR) },
+    body: {
+      password: "soiree-2027",
+      sessionStartsAt: at(-48 * HOUR),
+      revealAt: at(10 * HOUR),
+    },
   });
 
   const join_ = async (firstName: string) => {

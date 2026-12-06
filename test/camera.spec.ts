@@ -122,11 +122,12 @@ describe("shot queue (Q16, D-005)", () => {
     ]);
   });
 
-  it("retries network errors, server trouble and a lost cookie, not refusals", () => {
+  it("retries network errors, server trouble, a lost cookie and a closed door, not refusals", () => {
     expect(isRetryable(undefined)).toBe(true);
     expect(isRetryable(503)).toBe(true);
     expect(isRetryable(429)).toBe(true);
     expect(isRetryable(401)).toBe(true);
+    expect(isRetryable(425)).toBe(true); // session not open right now
     expect(isRetryable(409)).toBe(false);
     expect(isRetryable(403)).toBe(false);
   });

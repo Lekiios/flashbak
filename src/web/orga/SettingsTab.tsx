@@ -3,6 +3,7 @@ import { useClient, useInject } from "alepha/react";
 import { type FormEvent, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
+import { phaseAt } from "../../api/phase.ts";
 import { statusOf } from "../statusOf.ts";
 import { ShareLinks } from "./ShareLinks.tsx";
 import {
@@ -92,42 +93,28 @@ export const SettingsTab = (props: {
 
   const isOpen = e.phase === "open";
   const isRevealed = e.phase === "revealed";
+  /** A start still to come: a reveal now would come before it. */
+  const startsLater =
+    e.sessionStartsAt !== undefined &&
+    Date.parse(e.sessionStartsAt) > clock.nowMillis();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const nowMs = clock.nowMillis();
     const nextReveal = fromLocalInput(reveal);
     const revealMs = nextReveal ? Date.parse(nextReveal) : undefined;
-    // Moving the reveal away hides an album everyone is looking at.
-    if (
-      isRevealed &&
-      (revealMs === undefined || revealMs > nowMs) &&
-      !(await ask({
-        title: "Cacher l'album ?",
-        message:
-          "L'album est révélé : avec cette date, il redevient caché jusqu'à la nouvelle révélation.",
-        confirmLabel: "Cacher l'album",
-        danger: true,
-      }))
-    ) {
-      return;
-    }
-    // The first password opens a session with no start date: say so.
-    const startMs = fromLocalInput(starts);
-    if (
-      !e.hasPassword &&
-      password &&
-      !isRevealed &&
-      (startMs === null || Date.parse(startMs) <= nowMs) &&
-      !(await ask({
-        title: "Ouvrir la session ?",
-        message:
-          "Sans date de début, les invités peuvent photographier dès l'enregistrement. Pour ouvrir plus tard, choisis une date de début.",
-        confirmLabel: "Enregistrer et ouvrir",
-      }))
-    ) {
-      return;
-    }
+    // A save that changes where the party stands says so first: dates in
+    // the form open, stop or reveal as surely as the buttons above.
+    const next = phaseAt(
+      {
+        sessionStartsAt: fromLocalInput(starts),
+        sessionEndsAt: fromLocalInput(ends),
+        revealAt: nextReveal,
+      },
+      nowMs,
+    );
+    const change = phaseChange(e.phase, next);
+    if (change && !(await ask(change))) return;
     // A retention already over: the hourly job deletes everything.
     if (
       revealMs !== undefined &&
@@ -171,7 +158,9 @@ export const SettingsTab = (props: {
           }
         : {
             title: "Ouvrir la session maintenant ?",
-            message: "Les invités peuvent photographier tout de suite.",
+            message: e.hasPassword
+              ? "Les invités peuvent photographier tout de suite."
+              : "La session s'ouvre, mais il n'y a pas encore de mot de passe : personne ne peut entrer avant que tu le choisisses.",
             confirmLabel: "Ouvrir",
           },
     );
@@ -197,9 +186,13 @@ export const SettingsTab = (props: {
       confirmLabel: "Révéler",
     });
     if (!ok) return;
-    // Revealing ends a session still open: nobody shoots into a shown album.
+    // Revealing ends the session unless it already ended: nobody shoots into
+    // a shown album, and an end still to come would follow the reveal.
     const at = now();
-    await save(isOpen ? { sessionEndsAt: at, revealAt: at } : { revealAt: at });
+    const ended =
+      e.sessionEndsAt !== undefined &&
+      Date.parse(e.sessionEndsAt) <= clock.nowMillis();
+    await save(ended ? { revealAt: at } : { sessionEndsAt: at, revealAt: at });
   };
 
   const reset = async () => {
@@ -220,7 +213,7 @@ export const SettingsTab = (props: {
       props.onChange(done.event);
       await props.onReset();
       setMessage(
-        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés, session arrêtée. Elle rouvre quand tu choisis un mot de passe.`,
+        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés, session arrêtée. Choisis un mot de passe, puis ouvre la session.`,
       );
     } catch {
       setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
@@ -240,14 +233,10 @@ export const SettingsTab = (props: {
         <button
           type="button"
           onClick={() => void open()}
-          disabled={busy || isOpen || !e.hasPassword}
+          disabled={busy || isOpen}
           className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          {isOpen
-            ? "▶︎ Session en cours"
-            : e.hasPassword
-              ? "▶︎ Ouvrir la session maintenant"
-              : "▶︎ Ouvrir (choisis d'abord le mot de passe)"}
+          {isOpen ? "▶︎ Session en cours" : "▶︎ Ouvrir la session maintenant"}
         </button>
         <button
           type="button"
@@ -260,14 +249,12 @@ export const SettingsTab = (props: {
         <button
           type="button"
           onClick={() => void revealNow()}
-          disabled={
-            busy || isRevealed || e.phase === "before" || e.photos === 0
-          }
+          disabled={busy || isRevealed || startsLater || e.photos === 0}
           className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
         >
           {isRevealed
             ? "✨ Album révélé"
-            : e.phase === "before"
+            : startsLater
               ? "✨ Révéler (la session n'a pas commencé)"
               : e.photos === 0
                 ? "✨ Révéler (aucune photo pour l'instant)"
@@ -313,7 +300,7 @@ export const SettingsTab = (props: {
           </div>
         </Label>
         <TimeField
-          text="Début de la session (vide : ouverte)"
+          text="Début de la session (vide : pas encore ouverte)"
           value={starts}
           onChange={setStarts}
         />
@@ -397,8 +384,8 @@ export const SettingsTab = (props: {
         <p className="text-sm text-stone-400">
           Efface toutes les photos ({e.photos} aujourd'hui), oublie tous les
           invités et remet tous les réglages par défaut : nom, mot de passe,
-          dates, pellicules ; la session s'arrête. Elle ne rouvre qu'avec un
-          nouveau mot de passe et un nouveau lien d'invitation.
+          dates, pellicules ; la session s'arrête. Il faudra un nouveau mot de
+          passe, un nouveau lien d'invitation, puis rouvrir la session.
         </p>
         <button
           type="button"
@@ -458,3 +445,42 @@ const TimeField = (props: {
     </div>
   </Label>
 );
+
+/** The question a form save asks when its dates change the phase. */
+const phaseChange = (from: string, to: string) => {
+  if (from === to) return undefined;
+  if (from === "revealed") {
+    return {
+      title: "Cacher l'album ?",
+      message:
+        "L'album est révélé : avec ces dates, il redevient caché jusqu'à la nouvelle révélation.",
+      confirmLabel: "Cacher l'album",
+      danger: true,
+    };
+  }
+  if (to === "revealed") {
+    return {
+      title: "Révéler l'album ?",
+      message:
+        "Avec cette date, tout le monde voit toutes les photos, tout de suite.",
+      confirmLabel: "Enregistrer et révéler",
+    };
+  }
+  if (to === "open") {
+    return {
+      title: "Ouvrir la session ?",
+      message:
+        "Avec ces dates, les invités peuvent photographier tout de suite.",
+      confirmLabel: "Enregistrer et ouvrir",
+    };
+  }
+  if (from === "open") {
+    return {
+      title: "Arrêter la session ?",
+      message: "Avec ces dates, plus personne ne peut photographier.",
+      confirmLabel: "Enregistrer et arrêter",
+      danger: true,
+    };
+  }
+  return undefined;
+};

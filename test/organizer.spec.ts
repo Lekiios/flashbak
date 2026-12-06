@@ -56,7 +56,11 @@ const setup = async () => {
 
   const settings = (body: EventSettings) =>
     admin.updateEvent.fetch({ headers: token, body });
-  await settings({ password: "soiree-2027", defaultRollSize: 5 });
+  await settings({
+    password: "soiree-2027",
+    defaultRollSize: 5,
+    sessionStartsAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  });
 
   const join = async (firstName: string) => {
     const phone = new Browser();
@@ -148,8 +152,11 @@ describe("event settings (Q20, Q24)", () => {
 
     await t.settings({ sessionStartsAt: at(HOUR) });
     expect((await t.state(phone)).event.phase).toBe("before");
-    await t.settings({ sessionStartsAt: null });
+    await t.settings({ sessionStartsAt: at(-HOUR) });
     expect((await t.state(phone)).event.phase).toBe("open");
+    // No start: not open until the organizer opens it.
+    await t.settings({ sessionStartsAt: null });
+    expect((await t.state(phone)).event.phase).toBe("before");
   });
 
   it("refuses times out of order: start, then end, then reveal", async () => {
@@ -408,10 +415,12 @@ describe("reset", () => {
     // The old phone is forgotten: a new password and invitation link bring
     // it back with a fresh roll, and the name Léa is free again.
     expect((await t.state(phone)).access).toBe("locked");
+    // A password alone does not open it: "Ouvrir" sets the start to now.
     await t.settings({ password: "fete-2028" });
     expect((await t.admin.getEvent.fetch({ headers: token })).data.phase).toBe(
-      "open",
+      "before",
     );
+    await t.settings({ sessionStartsAt: at(-1_000) });
     phone.keep(
       (
         await t.guest.unlock.fetch({
