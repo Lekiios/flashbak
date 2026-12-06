@@ -15,8 +15,13 @@ ssh -t "$HOST" 'sudo -v'
 
 mkdir -p "$DEST"
 echo "→ copying storage/ and data/ to $DEST"
-rsync -a --info=stats1 --rsync-path="sudo rsync" \
+# The album zip is rebuilt from the photos on demand: no need to copy it.
+rsync -a --info=stats1 --rsync-path="sudo rsync" --exclude album-zip \
   "$HOST:$APP_DIR/storage" "$HOST:$APP_DIR/data" "$DEST/"
 
 photos=$(find "$DEST/storage" -type f ! -name '*.meta.json' | wc -l)
 echo "✓ backup done: $photos file(s) in $DEST/storage, database in $DEST/data/app.db"
+
+# Retention (Q29): the Pi deletes everything N days after the reveal; this
+# copy is the organizer's to delete, with yarn backup:purge.
+bash "$(dirname "$0")/retention.sh" || true

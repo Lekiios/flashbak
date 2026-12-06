@@ -36,6 +36,7 @@ yarn dev
 | `npx alepha db migrations create --name <name>` | New migration after an entity change                                         |
 | `npx alepha deploy --env production`            | Build and deploy to the Pi through Bay                                       |
 | `yarn backup`                                   | Copy production photos and database from the Pi to `~/flashbak-backup`       |
+| `yarn backup:purge`                             | Delete that copy once the retention is over (asks first)                     |
 
 Alepha's documentation for the installed version is offline: `npx alepha docs`.
 

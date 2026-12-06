@@ -3,6 +3,7 @@ import { CryptoProvider } from "alepha/crypto";
 import { $action, UnauthorizedError } from "alepha/server";
 import { $cookie } from "alepha/server/cookies";
 
+import { AlbumZipService } from "../services/AlbumZipService.ts";
 import { EventService } from "../services/EventService.ts";
 import { OrganizerService } from "../services/OrganizerService.ts";
 import { RollService } from "../services/RollService.ts";
@@ -20,6 +21,7 @@ export class AdminController {
   protected readonly events = $inject(EventService);
   protected readonly organizer = $inject(OrganizerService);
   protected readonly rolls = $inject(RollService);
+  protected readonly zips = $inject(AlbumZipService);
   protected readonly crypto = $inject(CryptoProvider);
 
   /**
@@ -46,6 +48,10 @@ export class AdminController {
     defaultRollSize: z.integer(),
     birthdayRollSize: z.integer(),
     expectedGuests: z.integer(),
+    retentionDays: z.integer(),
+    /** When everything is deleted (Q29); unset before a reveal is set. */
+    expiresAt: z.datetime().optional(),
+    purgedAt: z.datetime().optional(),
     photoCap: z.integer(),
     photos: z.integer(),
     sessionStartsAt: z.datetime().optional(),
@@ -102,6 +108,9 @@ export class AdminController {
       defaultRollSize: event.defaultRollSize,
       birthdayRollSize: event.birthdayRollSize,
       expectedGuests: event.expectedGuests,
+      retentionDays: event.retentionDays,
+      expiresAt: this.events.expiresAt(event),
+      purgedAt: event.purgedAt,
       photoCap: this.events.photoCap(event),
       photos: await this.rolls.partyTotal(),
       sessionStartsAt: event.sessionStartsAt,
@@ -162,6 +171,7 @@ export class AdminController {
         defaultRollSize: z.integer().min(1).max(50).optional(),
         birthdayRollSize: z.integer().min(1).max(50).optional(),
         expectedGuests: z.integer().min(1).max(200).optional(),
+        retentionDays: z.integer().min(1).max(365).optional(),
         sessionStartsAt: z.datetime().nullable().optional(),
         sessionEndsAt: z.datetime().nullable().optional(),
         revealAt: z.datetime().nullable().optional(),
@@ -275,6 +285,31 @@ export class AdminController {
     handler: async ({ headers }) => {
       await this.check(headers);
       return await this.organizer.reset();
+    },
+  });
+
+  orgaZipStatus = $action({
+    method: "GET",
+    path: "/admin/zip",
+    description:
+      "The album zip for the organizer's share link: nothing before the reveal, then built on the first ask.",
+    schema: {
+      headers: this.tokenHeader,
+      response: z.object({
+        revealed: z.boolean(),
+        ready: z.boolean(),
+        size: z.integer().optional(),
+        photos: z.integer(),
+      }),
+    },
+    handler: async ({ headers }) => {
+      await this.check(headers);
+      const event = await this.events.get();
+      if (this.events.phase(event) !== "revealed") {
+        return { revealed: false, ready: false, photos: 0 };
+      }
+      const { ready, size, photos } = await this.zips.status();
+      return { revealed: true, ready, size, photos };
     },
   });
 
