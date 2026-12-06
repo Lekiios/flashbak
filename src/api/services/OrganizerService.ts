@@ -4,6 +4,7 @@ import { NotFoundError } from "alepha/server";
 
 import { deviceEntity } from "../entities/deviceEntity.ts";
 import { type PhotoRow, photoEntity } from "../entities/photoEntity.ts";
+import { AlbumZipService } from "./AlbumZipService.ts";
 import { EventService } from "./EventService.ts";
 import { RollService } from "./RollService.ts";
 
@@ -37,6 +38,7 @@ export class OrganizerService {
   protected readonly photos = $repository(photoEntity);
   protected readonly events = $inject(EventService);
   protected readonly rolls = $inject(RollService);
+  protected readonly zips = $inject(AlbumZipService);
 
   /** Every guest with their roll, newest activity first (Q21). */
   async guests(): Promise<GuestRow[]> {
@@ -133,6 +135,8 @@ export class OrganizerService {
     const photos = await this.photos.findMany({});
     for (const photo of photos) await this.rolls.remove(photo);
     const devices = await this.devices.deleteMany({ id: { isNotNull: true } });
+    // The zip is a copy of the album: it goes with it.
+    await this.zips.clear();
     return { photos: photos.length, guests: devices.length };
   }
 }

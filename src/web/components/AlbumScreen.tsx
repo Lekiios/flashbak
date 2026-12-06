@@ -17,6 +17,13 @@ const hour = (iso: string) =>
     minute: "2-digit",
   });
 
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
 const fileName = (p: Photo) =>
   `flashbak-${(p.firstName ?? "photo").replace(/[^\p{L}\p{N}-]+/gu, "-")}-${p.shotNumber}.jpg`;
 
@@ -110,6 +117,9 @@ export const AlbumScreen = (props: {
           {album.photos.length} photo{album.photos.length > 1 ? "s" : ""} ·{" "}
           {photographers.length} photographe
           {photographers.length > 1 ? "s" : ""}
+          {album.expiresAt && !album.purged && (
+            <> · jusqu'au {day(album.expiresAt)}</>
+          )}
         </p>
         {photographers.length > 1 && (
           <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
@@ -129,6 +139,8 @@ export const AlbumScreen = (props: {
         )}
       </header>
 
+      {album.photos.length > 0 && <ZipButton photos={album.photos.length} />}
+
       {props.pending > 0 && (
         <p className="mx-4 mb-3 rounded-lg bg-stone-900 p-3 text-sm text-stone-300">
           {props.pending} photo{props.pending > 1 ? "s" : ""} de ton téléphone
@@ -137,7 +149,13 @@ export const AlbumScreen = (props: {
         </p>
       )}
 
-      {album.photos.length === 0 ? (
+      {album.purged ? (
+        <p className="px-6 pt-10 text-center text-stone-400">
+          L'album a été effacé le {album.expiresAt ? day(album.expiresAt) : ""},
+          comme prévu : les photos ne restent que quelques semaines. Ceux qui
+          les ont téléchargées les ont encore.
+        </p>
+      ) : album.photos.length === 0 ? (
         <p className="px-6 pt-10 text-center text-stone-400">
           Aucune photo dans cette pellicule.
         </p>
@@ -174,6 +192,68 @@ export const AlbumScreen = (props: {
         />
       )}
     </main>
+  );
+};
+
+/** How long between two looks at a zip being built. */
+const ZIP_POLL_MS = 4_000;
+
+const megabytes = (bytes: number) =>
+  `${Math.max(1, Math.round(bytes / 1_000_000))} Mo`;
+
+/**
+ * The whole album in one download (Q27). The Pi builds the zip on the first
+ * ask, which takes a minute or so for a full party: until then the button
+ * says so and looks again every few seconds.
+ */
+const ZipButton = (props: { photos: number }) => {
+  const api = useClient<AlbumController>();
+  const [size, setSize] = useState<number>();
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const look = async () => {
+      try {
+        const status = await api.zipStatus();
+        if (stopped) return;
+        setFailed(false);
+        if (status.ready) {
+          setSize(status.size);
+          return;
+        }
+        setSize(undefined);
+      } catch {
+        if (!stopped) setFailed(true);
+      }
+      timer = setTimeout(() => void look(), ZIP_POLL_MS);
+    };
+    void look();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [api, props.photos]);
+
+  return (
+    <div className="px-4 pb-3">
+      {size === undefined ? (
+        <p className="rounded-xl bg-stone-900 py-3 text-center text-sm text-stone-400">
+          {failed
+            ? "Le zip n'est pas joignable, nouvel essai dans un instant…"
+            : "Préparation du zip de tout l'album…"}
+        </p>
+      ) : (
+        <a
+          href="/api/album/zip"
+          download="flashbak-album.zip"
+          className="block rounded-xl bg-stone-800 py-3 text-center font-bold"
+        >
+          ⬇︎ Tout télécharger · zip {megabytes(size)}
+        </a>
+      )}
+    </div>
   );
 };
 

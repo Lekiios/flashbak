@@ -4,7 +4,14 @@ import { type FormEvent, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
 import { statusOf } from "../statusOf.ts";
-import { fromLocalInput, openNowPatch, toLocalInput, when } from "./time.ts";
+import { ShareLinks } from "./ShareLinks.tsx";
+import {
+  fromLocalInput,
+  longDate,
+  openNowPatch,
+  toLocalInput,
+  when,
+} from "./time.ts";
 import type { EventView } from "./types.ts";
 import { useConfirm } from "./useConfirm.tsx";
 
@@ -31,6 +38,7 @@ export const SettingsTab = (props: {
   const [roll, setRoll] = useState(e.defaultRollSize);
   const [birthday, setBirthday] = useState(e.birthdayRollSize);
   const [expected, setExpected] = useState(e.expectedGuests);
+  const [retention, setRetention] = useState(e.retentionDays);
   const [message, setMessage] = useState("");
   /** A request is on its way: every action waits, so nothing is sent twice. */
   const [busy, setBusy] = useState(false);
@@ -69,7 +77,8 @@ export const SettingsTab = (props: {
     reveal !== toLocalInput(e.revealAt) ||
     roll !== e.defaultRollSize ||
     birthday !== e.birthdayRollSize ||
-    expected !== e.expectedGuests;
+    expected !== e.expectedGuests ||
+    retention !== e.retentionDays;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -83,6 +92,7 @@ export const SettingsTab = (props: {
       defaultRollSize: roll,
       birthdayRollSize: birthday,
       expectedGuests: expected,
+      retentionDays: retention,
     });
   };
 
@@ -90,26 +100,6 @@ export const SettingsTab = (props: {
 
   const isOpen = e.phase === "open";
 
-  /** The invitation link; after the reveal, the same link opens the album. */
-  const link = e.password
-    ? `${location.origin}/#k=${encodeURIComponent(e.password)}`
-    : undefined;
-  const [copied, setCopied] = useState(false);
-
-  const copy = async () => {
-    if (!link) return;
-    await navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2_000);
-  };
-
-  const share = async () => {
-    if (!link) return;
-    await navigator
-      .share({ title: e.name, url: link })
-      // Closing the share sheet rejects: nothing to report.
-      .catch(() => undefined);
-  };
   const isRevealed = e.phase === "revealed";
 
   const open = async () => {
@@ -183,42 +173,7 @@ export const SettingsTab = (props: {
   return (
     <div className="space-y-6">
       {dialog}
-      <section className="space-y-2">
-        <h2 className="text-sm font-bold text-stone-400 uppercase">
-          Lien d'invitation
-        </h2>
-        {link ? (
-          <>
-            <p className="text-sm text-stone-400">
-              {isRevealed
-                ? "Le même lien ouvre maintenant l'album."
-                : "Le même lien ouvrira l'album après la révélation."}
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => void copy()}
-                className="rounded-lg bg-stone-800 py-3"
-              >
-                {copied ? "Copié ✓" : "Copier le lien"}
-              </button>
-              {"share" in navigator ? (
-                <button
-                  type="button"
-                  onClick={() => void share()}
-                  className="rounded-lg bg-stone-800 py-3"
-                >
-                  Partager…
-                </button>
-              ) : null}
-            </div>
-          </>
-        ) : (
-          <p className="text-sm text-stone-400">
-            Définis (ou retape) le mot de passe plus bas pour obtenir le lien.
-          </p>
-        )}
-      </section>
+      <ShareLinks event={e} />
       <section className="grid grid-cols-1 gap-2">
         <h2 className="text-sm font-bold text-stone-400 uppercase">
           Tout de suite
@@ -340,6 +295,23 @@ export const SettingsTab = (props: {
         <p className="text-xs text-stone-500">
           Plafond de la soirée : {e.photoCap} photos (invités × pellicule, +10
           %).
+        </p>
+        <Label text="Conservation de l'album (jours après la révélation)">
+          <input
+            className={field}
+            type="number"
+            min={1}
+            max={365}
+            value={retention}
+            onChange={(v) => setRetention(Number(v.target.value))}
+          />
+        </Label>
+        <p className="text-xs text-stone-500">
+          {e.purgedAt && e.expiresAt && e.purgedAt >= e.expiresAt
+            ? `Album effacé le ${longDate(e.purgedAt)} : photos, zip et invités.`
+            : e.expiresAt
+              ? `Effacement automatique le ${longDate(e.expiresAt)} : photos, zip et invités. Pense à lancer yarn backup:purge sur l'ordinateur.`
+              : "L'effacement est calculé à partir de la révélation."}
         </p>
         <button
           type="submit"

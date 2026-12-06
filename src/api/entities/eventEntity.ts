@@ -32,6 +32,10 @@ export const eventEntity = $entity({
      * belongs to a run that is gone: it is refused for good (410).
      */
     resetAt: z.datetime().optional(),
+    /** Days the album stays after the reveal; then everything is deleted (Q29). */
+    retentionDays: db.default(z.integer(), 30),
+    /** When the retention job last deleted everything. */
+    purgedAt: z.datetime().optional(),
     createdAt: db.createdAt(),
     updatedAt: db.updatedAt(),
   }),
