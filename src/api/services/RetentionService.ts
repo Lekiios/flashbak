@@ -36,7 +36,7 @@ export class RetentionService {
     const expires = this.events.expiresAt(event);
     if (!expires || this.time.nowMillis() < Date.parse(expires)) return false;
     if (this.events.isPurged(event)) return false;
-    const done = await this.organizer.reset();
+    const done = await this.organizer.wipe();
     await this.events.markPurged();
     this.log.info("Retention over: album deleted", { expires, ...done });
     return true;

@@ -43,6 +43,19 @@ export const SettingsTab = (props: {
   /** A request is on its way: every action waits, so nothing is sent twice. */
   const [busy, setBusy] = useState(false);
 
+  /** Puts the server's settings back in the form, after a save or a reset. */
+  const fill = (next: EventView) => {
+    setName(next.name);
+    setPassword(next.password ?? "");
+    setStarts(toLocalInput(next.sessionStartsAt));
+    setEnds(toLocalInput(next.sessionEndsAt));
+    setReveal(toLocalInput(next.revealAt));
+    setRoll(next.defaultRollSize);
+    setBirthday(next.birthdayRollSize);
+    setExpected(next.expectedGuests);
+    setRetention(next.retentionDays);
+  };
+
   const save = async (
     body: NonNullable<Parameters<typeof api.updateEvent>[0]>["body"],
   ) => {
@@ -52,10 +65,7 @@ export const SettingsTab = (props: {
     try {
       const next = await api.updateEvent({ headers: {}, body });
       props.onChange(next);
-      setStarts(toLocalInput(next.sessionStartsAt));
-      setEnds(toLocalInput(next.sessionEndsAt));
-      setReveal(toLocalInput(next.revealAt));
-      setPassword(next.password ?? "");
+      fill(next);
       setMessage("Enregistré ✓");
     } catch (error) {
       setMessage(
@@ -149,7 +159,7 @@ export const SettingsTab = (props: {
     const ok = await ask({
       title: "Tout effacer ?",
       message:
-        "Toutes les photos et tous les invités sont effacés. Les réglages restent. Impossible à annuler.",
+        "Toutes les photos, tous les invités et tous les réglages (nom, mot de passe, dates) sont effacés. Le lien d'invitation actuel ne marchera plus. Impossible à annuler.",
       confirmLabel: "Tout effacer",
       danger: true,
       typeWord: "RESET",
@@ -159,9 +169,11 @@ export const SettingsTab = (props: {
     setMessage("");
     try {
       const done = await api.reset({ headers: {}, body: { confirm: "RESET" } });
+      fill(done.event);
+      props.onChange(done.event);
       await props.onReset();
       setMessage(
-        `Remis à zéro : ${done.photos} photo(s) et ${done.guests} invité(s) effacés.`,
+        `Remis à zéro : ${done.photos} photo(s), ${done.guests} invité(s) et les réglages effacés. Choisis un nouveau mot de passe pour rouvrir.`,
       );
     } catch {
       setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
@@ -328,9 +340,10 @@ export const SettingsTab = (props: {
           Remettre à zéro
         </h2>
         <p className="text-sm text-stone-400">
-          Efface toutes les photos et oublie tous les invités ({e.photos}{" "}
-          photo(s) aujourd'hui). Les réglages restent. Les invités rouvrent le
-          lien d'invitation pour une nouvelle pellicule.
+          Efface toutes les photos ({e.photos} aujourd'hui), oublie tous les
+          invités et remet tous les réglages par défaut : nom, mot de passe,
+          dates, pellicules. Il faudra un nouveau mot de passe et un nouveau
+          lien d'invitation.
         </p>
         <button
           type="button"

@@ -128,6 +128,17 @@ export class EventService {
   }
 
   /**
+   * Every setting back to its default: name, password, times, rolls,
+   * retention. Only the reset time survives, so a shot from the old run
+   * still waiting on a phone stays refused.
+   */
+  async restoreDefaults(): Promise<EventRow> {
+    const { resetAt } = await this.get();
+    await this.events.deleteById(EVENT_ID);
+    return await this.events.create({ id: EVENT_ID, resetAt });
+  }
+
+  /**
    * Most photos the whole event takes (D-009, Q23): every guest's roll, the
    * birthday person's bigger one, plus 10 %. 19 × 15 + 20 → 336. Integer math: 380 × 1.1 in floats is 418.00…06.
    */

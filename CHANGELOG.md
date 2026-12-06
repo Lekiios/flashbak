@@ -37,7 +37,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - Moderation (Q22): every photo with its photographer, hide or show it, download the full size, delete it with both files.
 - Abuse controls (Q23): a blocked device cannot upload; the whole event stops at a photo cap (expected guests' rolls + 10 %); one phone cannot send two shots less than 1.5 s apart.
 - `GET/PATCH /api/admin/event`, `/api/admin/guests`, `/api/admin/photos` and `/api/admin/photos/:id/:size`, with the `X-Admin-Token` header or the organizer cookie.
-- Reset (`/orga` → Réglages → "Tout effacer…", or `POST /api/admin/reset` with `{"confirm":"RESET"}`): deletes every photo with its files and forgets every guest; the settings stay. Guests reopen the invitation link for a new roll; a shot still waiting on a phone from before the reset is refused for good (410) and leaves the phone.
+- Reset (`/orga` → Réglages → "Tout effacer…", or `POST /api/admin/reset` with `{"confirm":"RESET"}`): deletes every photo with its files, forgets every guest and puts every setting back to its default (name, password, session and reveal times, rolls, retention). The old invitation links stop working until a new password is set; a shot still waiting on a phone from before the reset is refused for good (410) and leaves the phone.
 - The organizer sees the invitation password in Réglages, hidden by default with an "Afficher / Masquer" button. A password set before this shows as set: type it again once to make it visible.
 - Album (Q26): after the reveal, the invitation link and QR codes open the album, no first name needed. Every photo the organizer did not hide, in the order taken; filter by photographer; full-screen viewer with swipe; download at full size. `GET /api/album` and `/api/album/photos/:id/:size`, guests only, cached privately for 30 days.
 - Nothing before the reveal (Q25): the album and its images answer 403 to every guest, the birthday person included; Alepha's own `/api/files` and `/public/files` routes never serve a photo, before or after.
@@ -47,6 +47,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - Retention (Q29): the album is deleted a set number of days after the reveal (30 by default, "Conservation" in Réglages): every photo with its files, the zip and every guest (names, emails), by an hourly job; the settings stay. The album then says it was deleted. `yarn backup:purge` deletes the laptop copy (asks first); `yarn backup` says when the retention ends and no longer copies the zip.
 - "Liens à partager" at the top of Réglages: the invitation link and, once built, the zip link (`/zip#k=…`, which gets the phone in and downloads the zip), each shown in full with Copier and Partager.
 - The organizer's reset also deletes the zip.
+- The retention purge (Q29) deletes photos, guests and the zip but keeps the settings, so the old link still opens the "album deleted" page; only "Tout effacer" resets the settings.
 
 ### Fixed
 
