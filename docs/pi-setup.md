@@ -295,7 +295,7 @@ The app's folder (checked on the first deploy, 2026-12-06):
 ```
 /mnt/ssd/bay/apps/flashbak-production/
 ├── data/app.db        # SQLite database
-├── storage/           # uploaded files, one folder per $storage (photos-full/, photos-album/)
+├── storage/           # uploaded files, one folder per $storage (e.g. spike-photos/)
 ├── releases/          # the last releases, for rollback
 └── scratch/
 ```
@@ -328,7 +328,7 @@ the zip, on 111 GB. Check with `df -h /mnt/ssd`.
 ## 11. First deploy (from the laptop)
 
 `.env.production` already exists in the project (gitignored, mode 600), with a
-generated `ADMIN_TOKEN`. The first deploy goes **without email**: the `EMAIL_*`
+generated `SPIKE_TOKEN`. The first deploy goes **without email**: the `EMAIL_*`
 lines stay commented out, and the app starts without SMTP.
 
 Email comes later (Lore Q28). The sender is a **dedicated Gmail account named
@@ -359,17 +359,25 @@ sudo BAY_SOCKET=/run/bay/control.sock bay harden flashbak/production --memory 38
 
 ## 12. The test (from 4G, not home Wi-Fi)
 
-Done 2026-12-06 with temporary spike endpoints, since removed: upload, count and
-a 300 MB zip served with HTTP Range from 4G. Results in decision D-008 (Lore
-F8). To check a deploy now:
-
 ```bash
-curl https://elsl-server.freeboxos.fr/   # 200, the guest page
+H=https://elsl-server.freeboxos.fr; T=<SPIKE_TOKEN>
+curl $H/   # Bay answers 404 for /health on the public side, by design
+curl -H "x-spike-token: $T" -F 'file=@photo.jpg;type=image/jpeg' $H/api/spike/photo
+curl -H "x-spike-token: $T" $H/api/spike/photos
+curl -H "x-spike-token: $T" -H 'content-type: application/json' -d '{"to":"you@gmail.com"}' $H/api/spike/email   # later, once Flashbak is set up (Q28)
 ```
 
-Bay answers 404 for `/health` on the public side, by design. `bay status` warns
-that backups never ran: expected, there is no S3 destination (photos are backed
-up by rsync, step 10). The email test comes with Q28.
+Expected results:
+
+- `/` answers 200 (the placeholder page).
+- The upload answers `{"id":…,"size":…}`, the count goes up, a wrong token gets 401.
+- The photo appears under the app's `storage/spike-photos/` on `/mnt/ssd/bay` (step 10).
+- The email arrives, and not in spam (later, Q28).
+- `bay status` warns that backups never ran: expected, there is no S3 destination
+  (photos are backed up by rsync, step 10). After the first deploy, acknowledge the
+  empty database once with `bay restore flashbak/production --dismiss`.
+
+Add `-k` to each `curl` while the certificate still comes from staging.
 
 **When everything passes:** remove the `--acme-ca …staging…` line from
 `/etc/systemd/system/bay.service`, then:

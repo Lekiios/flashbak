@@ -18,7 +18,7 @@ export default defineConfig({
       // EMAIL_HOST is set, so the build manifest might not declare them.
       secrets: {
         keys: [
-          "ADMIN_TOKEN",
+          "SPIKE_TOKEN",
           "EMAIL_HOST",
           "EMAIL_PORT",
           "EMAIL_SECURE",

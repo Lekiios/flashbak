@@ -23,7 +23,7 @@ Requires Node 26 and yarn (the project pins yarn 4 through `packageManager`).
 ```bash
 nvm use 26
 yarn install
-cp .env.example .env   # then fill in APP_SECRET and ADMIN_TOKEN
+cp .env.example .env   # then fill in APP_SECRET and SPIKE_TOKEN
 yarn dev
 ```
 
