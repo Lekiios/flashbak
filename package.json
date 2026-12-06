@@ -1,0 +1,27 @@
+{
+  "name": "flashbak",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "alepha dev",
+    "build": "alepha build",
+    "test": "alepha test",
+    "lint": "alepha lint",
+    "typecheck": "alepha typecheck",
+    "verify": "alepha verify"
+  },
+  "dependencies": {
+    "alepha": "^0.41.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "tailwindcss": "^4.3.5"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "yarn@4.19.0"
+}
