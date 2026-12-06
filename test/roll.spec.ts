@@ -77,6 +77,8 @@ const setup = async () => {
     return phone;
   };
 
+  // Each shot a few seconds after the last, like a guest winding the wheel.
+  let clock = 0;
   const shoot = (
     phone: Phone,
     shot: { clientId?: string; shotNumber?: number; capturedAt?: string } = {},
@@ -85,7 +87,7 @@ const setup = async () => {
       body: {
         clientId: shot.clientId ?? crypto.randomUUID(),
         shotNumber: shot.shotNumber ?? 1,
-        capturedAt: shot.capturedAt ?? at(0),
+        capturedAt: shot.capturedAt ?? at(-60_000 + (clock += 3_000)),
         full: jpeg("full.jpg"),
         album: jpeg("album.jpg"),
       },

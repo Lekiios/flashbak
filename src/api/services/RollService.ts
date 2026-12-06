@@ -33,6 +33,11 @@ export class RollService {
   protected readonly events = $inject(EventService);
   /** Late uploads (offline queue, D-005) are still taken this long after the reveal. */
   protected readonly lateUploadMs = 24 * 3_600_000;
+  /**
+   * Two shots of one phone closer than this are a script, not a guest: the
+   * wheel alone takes longer to wind (Q23).
+   */
+  protected readonly minShotGapMs = 1_500;
   protected readonly time = $inject(DateTimeProvider);
 
   /** Full-size JPEGs, for the organizer. Never served to guests. */
@@ -94,6 +99,7 @@ export class RollService {
       this.checkWindow(event, shot.capturedAt);
       const before = await this.roll(device, event);
       if (before.remaining <= 0) throw new ConflictError("Roll full");
+      await this.checkAbuse(device, event, shot.capturedAt);
 
       const full = await this.full.upload(shot.full);
       const album = await this.album.upload(shot.album).catch(async (e) => {
@@ -136,6 +142,42 @@ export class RollService {
     if (reveal !== undefined && now > reveal + this.lateUploadMs) {
       throw new ForbiddenError("Too late to add photos");
     }
+  }
+
+  /** The event cap and the gap between shots (Q23, D-009). */
+  protected async checkAbuse(
+    device: DeviceRow,
+    event: EventRow,
+    capturedAt: string,
+  ) {
+    if ((await this.photos.count()) >= this.events.photoCap(event)) {
+      throw new ConflictError("The event has all its photos");
+    }
+    const at = Date.parse(capturedAt);
+    const mine = await this.photos.findMany({
+      where: { deviceId: { eq: device.id } },
+    });
+    if (
+      mine.some(
+        (p) => Math.abs(Date.parse(p.capturedAt) - at) < this.minShotGapMs,
+      )
+    ) {
+      throw new ConflictError("Shots too close together");
+    }
+  }
+
+  /** One of the two JPEGs of a photo, for the organizer (Q22). */
+  async image(photo: PhotoRow, size: "full" | "album"): Promise<FileLike> {
+    return size === "full"
+      ? await this.full.download(photo.fullFileId)
+      : await this.album.download(photo.albumFileId);
+  }
+
+  /** Removal on request (Q22): the photo and both its files, for good. */
+  async remove(photo: PhotoRow): Promise<void> {
+    await this.photos.deleteById(photo.id);
+    await this.full.delete(photo.fullFileId).catch(() => undefined);
+    await this.album.delete(photo.albumFileId).catch(() => undefined);
   }
 
   protected async byClientId(clientId: string): Promise<PhotoRow | undefined> {

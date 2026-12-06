@@ -17,6 +17,7 @@ export interface EventSettings {
   password?: string;
   defaultRollSize?: number;
   birthdayRollSize?: number;
+  expectedGuests?: number;
   sessionStartsAt?: string | null;
   sessionEndsAt?: string | null;
   revealAt?: string | null;
@@ -43,19 +44,36 @@ export class EventService {
       patch.defaultRollSize = rest.defaultRollSize;
     if (rest.birthdayRollSize !== undefined)
       patch.birthdayRollSize = rest.birthdayRollSize;
+    if (rest.expectedGuests !== undefined)
+      patch.expectedGuests = rest.expectedGuests;
+    // null clears a time (no session start: open now; no reveal: not yet).
+    const times: Record<string, string | null> = {};
     for (const key of [
       "sessionStartsAt",
       "sessionEndsAt",
       "revealAt",
     ] as const) {
-      if (rest[key] !== undefined) patch[key] = rest[key] ?? undefined;
+      if (rest[key] !== undefined) times[key] = rest[key];
     }
     if (password !== undefined) {
       // Changing the password keeps every device already in (D-006): devices
       // are identified by their cookie, never by the password they used.
       patch.passwordHash = await this.crypto.hashPassword(password);
     }
-    return await this.events.updateById(EVENT_ID, patch);
+    return await this.events.updateById(EVENT_ID, {
+      ...patch,
+      ...(times as Partial<EventRow>),
+    });
+  }
+
+  /**
+   * Most photos the whole event takes (D-009, Q23): every guest's roll, the
+   * birthday person's bigger one, plus 10 %. 19 × 15 + 20 → 336. Integer math: 380 × 1.1 in floats is 418.00…06.
+   */
+  photoCap(event: EventRow): number {
+    const others =
+      Math.max(0, event.expectedGuests - 1) * event.defaultRollSize;
+    return Math.ceil(((others + event.birthdayRollSize) * 11) / 10);
   }
 
   async checkPassword(password: string): Promise<boolean> {
