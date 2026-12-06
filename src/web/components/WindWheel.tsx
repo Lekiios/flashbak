@@ -64,7 +64,7 @@ export const WindWheel = (props: {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className={`h-40 w-14 touch-none select-none rounded-xl border-2 ${
+        className={`h-28 w-14 touch-none select-none rounded-xl border-2 ${
           props.wound ? "border-stone-700" : "animate-pulse border-amber-400"
         }`}
         style={{

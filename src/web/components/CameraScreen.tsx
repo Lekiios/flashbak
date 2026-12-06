@@ -79,18 +79,26 @@ export const CameraScreen = (props: {
   const ready = live && wound && !busy;
 
   return (
-    <main className="relative flex min-h-dvh flex-col bg-stone-900 text-stone-100 select-none">
-      <header className="flex items-center justify-between px-5 pt-5">
+    // Exactly one screen high: nothing scrolls, the viewfinder takes what is left.
+    <main className="relative flex h-dvh flex-col overflow-hidden bg-stone-900 text-stone-100 select-none">
+      <header className="flex shrink-0 items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <span className="text-sm font-black tracking-[0.3em] text-amber-400">
           FLASHBAK
         </span>
         <Counter remaining={props.remaining} size={props.size} />
       </header>
 
-      <div className="flex flex-1 items-center justify-center px-5 py-4">
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center px-5 py-3"
+        style={{ containerType: "size" }}
+      >
+        {/* As large as fits, both ways, at the camera's own shape. */}
         <div
-          className="relative w-full max-w-sm overflow-hidden rounded-2xl border-4 border-stone-950 bg-black shadow-inner"
-          style={{ aspectRatio: String(aspect) }}
+          className="relative overflow-hidden rounded-2xl border-4 border-stone-950 bg-black shadow-inner"
+          style={{
+            aspectRatio: String(aspect),
+            width: `min(100cqw, 100cqh * ${aspect})`,
+          }}
         >
           <video
             ref={camera.show}
@@ -119,24 +127,24 @@ export const CameraScreen = (props: {
       </div>
 
       {failed && (
-        <p className="px-5 text-center text-sm text-amber-300">
+        <p className="shrink-0 px-5 text-center text-sm text-amber-300">
           La photo n'est pas partie, réessaie.
         </p>
       )}
       {props.pending > 0 && (
-        <p className="px-5 text-center text-xs text-stone-400">
+        <p className="shrink-0 px-5 text-center text-xs text-stone-400">
           {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
           labo…
         </p>
       )}
 
-      <footer className="flex items-end justify-between px-8 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <footer className="flex shrink-0 items-end justify-between px-8 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <button
           type="button"
           onClick={() => setFlashOn((on) => !on)}
           aria-pressed={flashOn}
           aria-label={flashOn ? "Flash activé" : "Flash désactivé"}
-          className={`mb-6 h-14 w-14 rounded-full border-2 text-2xl ${
+          className={`mb-5 h-14 w-14 rounded-full border-2 text-2xl ${
             flashOn
               ? "border-amber-400 text-amber-300"
               : "border-stone-600 text-stone-600"
@@ -149,7 +157,7 @@ export const CameraScreen = (props: {
           onClick={() => void shoot()}
           disabled={!ready}
           aria-label="Prendre la photo"
-          className="h-24 w-24 rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition active:scale-90 disabled:bg-stone-600 disabled:ring-0"
+          className="h-20 w-20 rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition active:scale-90 disabled:bg-stone-600 disabled:ring-0"
         />
         <WindWheel
           wound={wound}

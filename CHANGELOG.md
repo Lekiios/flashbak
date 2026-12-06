@@ -28,6 +28,10 @@ All notable changes to Flashbak are recorded here. The format follows
 - Wind gesture (Q11): a thumb wheel to swipe after each shot arms the next one, with clicks and haptics on Android.
 - Photos encoded on the phone (Q15): a full JPEG (longest side 2048 px) and an album one (1024 px), sent in order and retried while the page stays open.
 
+### Fixed
+
+- The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
+
 ### Removed
 
 - The scaffold's hello-world endpoint and welcome page; `/` is now the guest page.
