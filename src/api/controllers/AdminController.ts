@@ -41,6 +41,8 @@ export class AdminController {
   protected readonly eventView = z.object({
     name: z.text(),
     hasPassword: z.boolean(),
+    /** Readable for the organizer only; unset for one set before it was kept. */
+    password: z.text().optional(),
     defaultRollSize: z.integer(),
     birthdayRollSize: z.integer(),
     expectedGuests: z.integer(),
@@ -96,6 +98,7 @@ export class AdminController {
     return {
       name: event.name,
       hasPassword: Boolean(event.passwordHash),
+      password: event.password,
       defaultRollSize: event.defaultRollSize,
       birthdayRollSize: event.birthdayRollSize,
       expectedGuests: event.expectedGuests,

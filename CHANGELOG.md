@@ -38,9 +38,15 @@ All notable changes to Flashbak are recorded here. The format follows
 - Abuse controls (Q23): a blocked device cannot upload; the whole event stops at a photo cap (expected guests' rolls + 10 %); one phone cannot send two shots less than 1.5 s apart.
 - `GET/PATCH /api/admin/event`, `/api/admin/guests`, `/api/admin/photos` and `/api/admin/photos/:id/:size`, with the `X-Admin-Token` header or the organizer cookie.
 - Reset (`/orga` → Réglages → "Tout effacer…", or `POST /api/admin/reset` with `{"confirm":"RESET"}`): deletes every photo with its files and forgets every guest; the settings stay. Guests reopen the invitation link for a new roll; a shot still waiting on a phone from before the reset is refused for good (410) and leaves the phone.
+- The organizer sees the invitation password in Réglages, hidden by default with an "Afficher / Masquer" button. A password set before this shows as set: type it again once to make it visible.
 
 ### Fixed
 
+- Organizer buttons follow the party's state: "Ouvrir" is off while the session is open, "Terminer" works only while it is open, "Révéler" is off before the session and once revealed. Revealing during the session ends it at the same moment.
+- Event times must follow each other (start, then end, then reveal); the API refuses others with 400 and the console says why.
+- "Enregistrer" is off until something changed; every organizer action is locked while its request is on its way, so a double tap sends nothing twice, and a failed one says so.
+- A guest's roll cannot go below the shots already taken, or above 50.
+- Every organizer confirmation (open, end, reveal, reset, delete a photo, block a guest) is an in-page dialog instead of the browser's: phones could silence those, and the RESET prompt left the keyboard open after confirming.
 - "Ouvrir la session maintenant" reopens a session that was ended or revealed: it clears an end or reveal time already passed (asking first when the album was revealed).
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
 - The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.

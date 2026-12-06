@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { AdminController } from "../../api/controllers/AdminController.ts";
 import { when } from "./time.ts";
 import type { PhotoView } from "./types.ts";
+import { useConfirm } from "./useConfirm.tsx";
 
 const src = (id: string, size: "album" | "full") =>
   `/api/admin/photos/${id}/${size}`;
@@ -17,12 +18,29 @@ export const PhotosTab = (props: {
   onChange: () => Promise<void>;
 }) => {
   const api = useClient<AdminController>();
+  const { ask, dialog } = useConfirm();
   const [open, setOpen] = useState<PhotoView>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   const act = async (run: () => Promise<unknown>) => {
-    await run();
-    setOpen(undefined);
-    await props.onChange();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await run();
+      setOpen(undefined);
+      await props.onChange();
+    } catch {
+      setError("Pas fait : vérifie le réseau et réessaie.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const show = (photo?: PhotoView) => {
+    setError("");
+    setOpen(photo);
   };
 
   if (props.photos.length === 0) {
@@ -31,12 +49,13 @@ export const PhotosTab = (props: {
 
   return (
     <>
+      {dialog}
       <ul className="grid grid-cols-3 gap-1">
         {props.photos.map((p) => (
           <li key={p.id} className="relative">
             <button
               type="button"
-              onClick={() => setOpen(p)}
+              onClick={() => show(p)}
               className="block w-full"
               aria-label={`Photo de ${p.firstName ?? "?"}`}
             >
@@ -71,9 +90,13 @@ export const PhotosTab = (props: {
             {when(open.capturedAt)}
             {open.hidden && " · masquée"}
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          {error && (
+            <p className="mt-2 text-center text-sm text-red-300">{error}</p>
+          )}
+          <div className="mt-3 grid grid-cols-2 gap-2 [&>button:disabled]:opacity-40">
             <button
               type="button"
+              disabled={busy}
               onClick={() =>
                 void act(() =>
                   api.updatePhoto({
@@ -96,13 +119,17 @@ export const PhotosTab = (props: {
             </a>
             <button
               type="button"
-              onClick={() => {
-                if (
-                  confirm(
-                    "Supprimer cette photo pour de bon ? Elle ne pourra pas revenir.",
-                  )
-                )
-                  void act(() =>
+              disabled={busy}
+              onClick={async () => {
+                const ok = await ask({
+                  title: "Supprimer cette photo ?",
+                  message:
+                    "Elle est effacée pour de bon et ne pourra pas revenir.",
+                  confirmLabel: "Supprimer",
+                  danger: true,
+                });
+                if (ok)
+                  await act(() =>
                     api.deletePhoto({ headers: {}, params: { id: open.id } }),
                   );
               }}
@@ -112,7 +139,7 @@ export const PhotosTab = (props: {
             </button>
             <button
               type="button"
-              onClick={() => setOpen(undefined)}
+              onClick={() => show(undefined)}
               className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950"
             >
               Fermer

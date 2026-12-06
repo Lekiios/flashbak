@@ -14,6 +14,12 @@ export const eventEntity = $entity({
     name: db.default(z.text(), "Flashbak"),
     /** scrypt hash of the event password; unset means nobody can get in yet. */
     passwordHash: z.text().optional(),
+    /**
+     * The same password, readable, so the organizer console can show it. It
+     * is no secret from guests (it travels in every invitation link); the
+     * hash above stays what unlocks. Unset for a password set before it.
+     */
+    password: z.text().optional(),
     defaultRollSize: db.default(z.integer(), 15),
     birthdayRollSize: db.default(z.integer(), 20),
     /** Expected guests, the birthday person included (D-009): sets the photo cap. */

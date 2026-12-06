@@ -3,8 +3,10 @@ import { useClient, useInject } from "alepha/react";
 import { type FormEvent, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
+import { statusOf } from "../statusOf.ts";
 import { fromLocalInput, openNowPatch, toLocalInput, when } from "./time.ts";
 import type { EventView } from "./types.ts";
+import { useConfirm } from "./useConfirm.tsx";
 
 const field =
   "w-full rounded-lg bg-stone-800 px-3 py-3 text-base outline-none ring-amber-400 focus:ring-2";
@@ -18,9 +20,11 @@ export const SettingsTab = (props: {
 }) => {
   const api = useClient<AdminController>();
   const clock = useInject(DateTimeProvider);
+  const { ask, dialog } = useConfirm();
   const e = props.event;
   const [name, setName] = useState(e.name);
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(e.password ?? "");
+  const [showPassword, setShowPassword] = useState(false);
   const [starts, setStarts] = useState(toLocalInput(e.sessionStartsAt));
   const [ends, setEnds] = useState(toLocalInput(e.sessionEndsAt));
   const [reveal, setReveal] = useState(toLocalInput(e.revealAt));
@@ -28,10 +32,14 @@ export const SettingsTab = (props: {
   const [birthday, setBirthday] = useState(e.birthdayRollSize);
   const [expected, setExpected] = useState(e.expectedGuests);
   const [message, setMessage] = useState("");
+  /** A request is on its way: every action waits, so nothing is sent twice. */
+  const [busy, setBusy] = useState(false);
 
   const save = async (
     body: NonNullable<Parameters<typeof api.updateEvent>[0]>["body"],
   ) => {
+    if (busy) return;
+    setBusy(true);
     setMessage("");
     try {
       const next = await api.updateEvent({ headers: {}, body });
@@ -39,18 +47,36 @@ export const SettingsTab = (props: {
       setStarts(toLocalInput(next.sessionStartsAt));
       setEnds(toLocalInput(next.sessionEndsAt));
       setReveal(toLocalInput(next.revealAt));
-      setPassword("");
+      setPassword(next.password ?? "");
       setMessage("Enregistré ✓");
-    } catch {
-      setMessage("Pas enregistré : vérifie les valeurs et le réseau.");
+    } catch (error) {
+      setMessage(
+        statusOf(error) === 400
+          ? "Pas enregistré : les heures doivent se suivre (début, puis fin, puis révélation)."
+          : "Pas enregistré : vérifie le réseau et réessaie.",
+      );
+    } finally {
+      setBusy(false);
     }
   };
+
+  /** Something in the form differs from what is saved. */
+  const changed =
+    name !== e.name ||
+    (password !== "" && password !== (e.password ?? "")) ||
+    starts !== toLocalInput(e.sessionStartsAt) ||
+    ends !== toLocalInput(e.sessionEndsAt) ||
+    reveal !== toLocalInput(e.revealAt) ||
+    roll !== e.defaultRollSize ||
+    birthday !== e.birthdayRollSize ||
+    expected !== e.expectedGuests;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     void save({
       name,
-      ...(password ? { password } : {}),
+      // Sent only when changed: an unchanged one needs no new hash.
+      ...(password && password !== e.password ? { password } : {}),
       sessionStartsAt: fromLocalInput(starts),
       sessionEndsAt: fromLocalInput(ends),
       revealAt: fromLocalInput(reveal),
@@ -62,21 +88,63 @@ export const SettingsTab = (props: {
 
   const now = () => clock.nowISOString();
 
-  const open = () => {
+  const isOpen = e.phase === "open";
+  const isRevealed = e.phase === "revealed";
+
+  const open = async () => {
     const patch = openNowPatch(e, clock.nowMillis());
-    if (
-      "revealAt" in patch &&
-      !confirm("L'album était révélé : il redevient caché. Ouvrir la session ?")
-    )
-      return;
-    void save(patch);
+    const ok = await ask(
+      "revealAt" in patch
+        ? {
+            title: "Rouvrir la session ?",
+            message:
+              "L'album était révélé : il redevient caché jusqu'à la prochaine révélation.",
+            confirmLabel: "Ouvrir",
+          }
+        : {
+            title: "Ouvrir la session maintenant ?",
+            message: "Les invités peuvent photographier tout de suite.",
+            confirmLabel: "Ouvrir",
+          },
+    );
+    if (ok) await save(patch);
+  };
+
+  const end = async () => {
+    const ok = await ask({
+      title: "Terminer la session ?",
+      message: "Plus personne ne pourra photographier.",
+      confirmLabel: "Terminer",
+      danger: true,
+    });
+    if (ok) await save({ sessionEndsAt: now() });
+  };
+
+  const revealNow = async () => {
+    const ok = await ask({
+      title: "Révéler l'album maintenant ?",
+      message: isOpen
+        ? "La session se termine et tout le monde voit toutes les photos, tout de suite."
+        : "Tout le monde voit toutes les photos, tout de suite.",
+      confirmLabel: "Révéler",
+    });
+    if (!ok) return;
+    // Revealing ends a session still open: nobody shoots into a shown album.
+    const at = now();
+    await save(isOpen ? { sessionEndsAt: at, revealAt: at } : { revealAt: at });
   };
 
   const reset = async () => {
-    const typed = prompt(
-      "Tout effacer : toutes les photos et tous les invités. Les réglages restent. Impossible à annuler.\n\nTape RESET pour confirmer.",
-    );
-    if (typed?.trim() !== "RESET") return;
+    const ok = await ask({
+      title: "Tout effacer ?",
+      message:
+        "Toutes les photos et tous les invités sont effacés. Les réglages restent. Impossible à annuler.",
+      confirmLabel: "Tout effacer",
+      danger: true,
+      typeWord: "RESET",
+    });
+    if (!ok || busy) return;
+    setBusy(true);
     setMessage("");
     try {
       const done = await api.reset({ headers: {}, body: { confirm: "RESET" } });
@@ -86,45 +154,45 @@ export const SettingsTab = (props: {
       );
     } catch {
       setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      {dialog}
       <section className="grid grid-cols-1 gap-2">
         <h2 className="text-sm font-bold text-stone-400 uppercase">
           Tout de suite
         </h2>
         <button
           type="button"
-          onClick={open}
-          className="rounded-lg bg-stone-800 py-3"
+          onClick={() => void open()}
+          disabled={busy || isOpen}
+          className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          ▶︎ Ouvrir la session maintenant
+          {isOpen ? "▶︎ Session en cours" : "▶︎ Ouvrir la session maintenant"}
         </button>
         <button
           type="button"
-          onClick={() => {
-            if (
-              confirm(
-                "Terminer la session ? Plus personne ne pourra photographier.",
-              )
-            )
-              void save({ sessionEndsAt: now() });
-          }}
-          className="rounded-lg bg-stone-800 py-3"
+          onClick={() => void end()}
+          disabled={busy || !isOpen}
+          className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          ■ Terminer la session maintenant
+          {endLabel[e.phase] ?? "■ Terminer la session maintenant"}
         </button>
         <button
           type="button"
-          onClick={() => {
-            if (confirm("Révéler l'album maintenant, pour tout le monde ?"))
-              void save({ revealAt: now() });
-          }}
-          className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950"
+          onClick={() => void revealNow()}
+          disabled={busy || isRevealed || e.phase === "before"}
+          className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
         >
-          ✨ Révéler maintenant
+          {isRevealed
+            ? "✨ Album révélé"
+            : e.phase === "before"
+              ? "✨ Révéler (la session n'a pas commencé)"
+              : "✨ Révéler maintenant"}
         </button>
         <p className="text-xs text-stone-500">
           Session : {when(e.sessionStartsAt)} → {when(e.sessionEndsAt)} ·
@@ -142,17 +210,28 @@ export const SettingsTab = (props: {
             onChange={(v) => setName(v.target.value)}
           />
         </Label>
-        <Label
-          text={`Mot de passe de l'invitation ${e.hasPassword ? "(laisser vide pour le garder)" : "(pas encore défini)"}`}
-        >
-          <input
-            className={field}
-            value={password}
-            minLength={6}
-            autoComplete="off"
-            placeholder="lettres, chiffres, tirets"
-            onChange={(v) => setPassword(v.target.value)}
-          />
+        <Label text={`Mot de passe de l'invitation${passwordNote(e)}`}>
+          <div className="flex gap-2">
+            <input
+              className={field}
+              type={showPassword ? "text" : "password"}
+              value={password}
+              minLength={6}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="lettres, chiffres, tirets"
+              onChange={(v) => setPassword(v.target.value)}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((shown) => !shown)}
+              className="rounded-lg bg-stone-800 px-3 text-sm text-stone-300"
+              aria-pressed={showPassword}
+            >
+              {showPassword ? "Masquer" : "Afficher"}
+            </button>
+          </div>
         </Label>
         <TimeField
           text="Début de la session (vide : ouverte)"
@@ -207,7 +286,8 @@ export const SettingsTab = (props: {
         </p>
         <button
           type="submit"
-          className="w-full rounded-lg bg-amber-400 py-3 font-bold text-stone-950"
+          disabled={busy || !changed}
+          className="w-full rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
         >
           Enregistrer
         </button>
@@ -226,13 +306,27 @@ export const SettingsTab = (props: {
         <button
           type="button"
           onClick={() => void reset()}
-          className="w-full rounded-lg bg-red-900 py-3 font-bold text-red-100"
+          disabled={busy}
+          className="w-full rounded-lg bg-red-900 py-3 font-bold text-red-100 disabled:opacity-40"
         >
           Tout effacer…
         </button>
       </section>
     </div>
   );
+};
+
+const endLabel: Record<string, string> = {
+  before: "■ Terminer (la session n'a pas commencé)",
+  closed: "■ Session terminée",
+  revealed: "■ Session terminée",
+};
+
+const passwordNote = (e: EventView) => {
+  if (!e.hasPassword) return " (pas encore défini)";
+  // Set before the console kept it readable: only its hash exists.
+  if (!e.password) return " (défini, retape-le pour pouvoir l'afficher)";
+  return "";
 };
 
 const Label = (props: { text: string; children: React.ReactNode }) => (
