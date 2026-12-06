@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { pickMainCamera } from "./pickCamera.ts";
+
 export type CameraStatus =
   /** Not asked yet: the screen explains before the browser prompt (F2). */
   | "idle"
@@ -10,14 +12,80 @@ export type CameraStatus =
   /** No camera, camera busy, or no HTTPS. */
   | "unavailable";
 
-/** The rear camera, sized for the ~2048 px full photo (D-004). */
-const constraints: MediaStreamConstraints = {
+/** Sized for the ~2048 px full photo (D-004). */
+const size = { width: { ideal: 2048 }, height: { ideal: 1536 } };
+
+/** Any rear camera: the browser picks, sometimes the ultra-wide. */
+const anyRear: MediaStreamConstraints = {
   audio: false,
-  video: {
-    facingMode: { ideal: "environment" },
-    width: { ideal: 2048 },
-    height: { ideal: 1536 },
-  },
+  video: { facingMode: { ideal: "environment" }, ...size },
+};
+
+const exactly = (deviceId: string): MediaStreamConstraints => ({
+  audio: false,
+  video: { deviceId: { exact: deviceId }, ...size },
+});
+
+/** The main rear camera found on an earlier visit, so it opens straight away. */
+const SAVED = "flashbak.camera";
+
+const saved = () => {
+  try {
+    return localStorage.getItem(SAVED) ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const save = (deviceId?: string) => {
+  try {
+    if (deviceId) localStorage.setItem(SAVED, deviceId);
+    else localStorage.removeItem(SAVED);
+  } catch {
+    // Private mode: the camera is just picked again next time.
+  }
+};
+
+const stopAll = (stream: MediaStream) => {
+  for (const track of stream.getTracks()) track.stop();
+};
+
+/**
+ * Opens the main rear camera, not the ultra-wide or telephoto some phones
+ * hand out for "environment". Camera names are only readable once the guest
+ * has allowed the camera, so the first visit opens any rear camera, reads
+ * the list, and switches if the browser picked another lens.
+ */
+const openMainCamera = async (): Promise<MediaStream> => {
+  const media = navigator.mediaDevices;
+  const known = saved();
+  if (known) {
+    try {
+      return await media.getUserMedia(exactly(known));
+    } catch (error) {
+      if ((error as { name?: string }).name === "NotAllowedError") throw error;
+      save(undefined); // That camera is gone: pick again.
+    }
+  }
+
+  const stream = await media.getUserMedia(anyRear);
+  const current = stream.getVideoTracks()[0]?.getSettings().deviceId;
+  const cameras = (await media.enumerateDevices()).filter(
+    (d) => d.kind === "videoinput",
+  );
+  const main = pickMainCamera(cameras);
+  if (!main) return stream;
+  save(main.deviceId);
+  if (main.deviceId === current) return stream;
+
+  // Some phones cannot open two cameras at once: release the first.
+  stopAll(stream);
+  try {
+    return await media.getUserMedia(exactly(main.deviceId));
+  } catch {
+    save(undefined);
+    return await media.getUserMedia(anyRear);
+  }
 };
 
 /** A moving test pattern, for development in a browser without a camera. */
@@ -67,7 +135,7 @@ export const useCamera = () => {
   }, []);
 
   const stop = useCallback(() => {
-    for (const track of streamRef.current?.getTracks() ?? []) track.stop();
+    if (streamRef.current) stopAll(streamRef.current);
     streamRef.current = undefined;
   }, []);
 
@@ -79,9 +147,7 @@ export const useCamera = () => {
     }
     setStatus("starting");
     try {
-      const stream = useFake()
-        ? fakeStream()
-        : await navigator.mediaDevices.getUserMedia(constraints);
+      const stream = useFake() ? fakeStream() : await openMainCamera();
       streamRef.current = stream;
       const track = stream.getVideoTracks()[0];
       const capabilities = track?.getCapabilities?.() as
