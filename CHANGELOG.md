@@ -24,6 +24,9 @@ All notable changes to Flashbak are recorded here. The format follows
 - `events` and `devices` tables, and a minimal organizer endpoint `PATCH /api/admin/event` behind `ADMIN_TOKEN`.
 - Server-side roll (Q12): `photos` table and `POST /api/guest/photos`, which stores the full and album JPEGs once per `clientId` (safe to retry), refuses a shot when the roll is full or outside the session, and takes offline shots up to a day after the reveal. The roll size comes from the guest, the birthday person or the event; the guest screen shows the shots left.
 - Photographer credit (Q14): the first name can change until the reveal and applies to every photo of the device; a first name already taken asks for an initial.
+- Disposable camera screen (Q10): rear camera in the page, big shutter, film counter, flash (on screen, plus the phone's light where the browser allows it) and shutter sound; the camera prompt is explained first, and a refused permission shows how to allow it again.
+- Wind gesture (Q11): a thumb wheel to swipe after each shot arms the next one, with clicks and haptics on Android.
+- Photos encoded on the phone (Q15): a full JPEG (longest side 2048 px) and an album one (1024 px), sent in order and retried while the page stays open.
 
 ### Removed
 

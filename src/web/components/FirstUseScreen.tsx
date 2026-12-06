@@ -71,6 +71,10 @@ export const FirstUseScreen = (props: {
           seront partagées avec tous les invités de la soirée, avec ton prénom
           sous chacune.
         </p>
+        <p className="text-sm text-stone-400">
+          Ensuite, ton navigateur te demandera la caméra : appuie sur{" "}
+          <strong>Autoriser</strong>.
+        </p>
         {message && <p className="text-amber-300">{message}</p>}
         <button
           type="submit"

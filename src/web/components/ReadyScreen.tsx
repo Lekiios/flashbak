@@ -21,20 +21,23 @@ const time = (iso?: string) =>
  */
 export const ReadyScreen = (props: {
   state: GuestState;
+  /** Shots left, counting those still on their way to the server. */
+  remaining: number;
+  pending: number;
   onChange: (state: GuestState) => void;
 }) => {
   const { event, guest } = props.state;
   const roll = guest?.roll;
-  const full = roll !== undefined && roll.remaining === 0;
+  const full = props.remaining === 0;
 
   return (
     <Shell>
       <h1 className="text-2xl font-bold">Salut {guest?.firstName} !</h1>
       {roll && event.phase !== "revealed" && (
         <p className="mt-6 text-5xl font-bold tabular-nums text-amber-400">
-          {roll.remaining}
+          {props.remaining}
           <span className="block text-base font-normal text-stone-400">
-            {roll.remaining > 1 ? "poses restantes" : "pose restante"} sur{" "}
+            {props.remaining > 1 ? "poses restantes" : "pose restante"} sur{" "}
             {roll.size}
           </span>
         </p>
@@ -45,11 +48,17 @@ export const ReadyScreen = (props: {
         {event.phase === "open" &&
           (full
             ? "Pellicule terminée ! Elle part au labo, rendez-vous au développement."
-            : "Ton appareil arrive ici très bientôt. 📷")}
+            : "Ton appareil photo est prêt. 📷")}
         {event.phase === "closed" &&
           "Ta pellicule est au labo. Développement demain matin !"}
         {event.phase === "revealed" && "L'album est développé !"}
       </p>
+      {props.pending > 0 && (
+        <p className="mt-4 text-sm text-stone-400">
+          {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
+          labo… Garde la page ouverte.
+        </p>
+      )}
       {event.phase !== "revealed" && (
         <NameChange
           current={guest?.firstName ?? ""}
