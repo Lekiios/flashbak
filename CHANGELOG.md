@@ -48,6 +48,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Liens à partager" at the top of Réglages: the invitation link and, once built, the zip link (`/zip#k=…`, which gets the phone in and downloads the zip), each shown in full with Copier and Partager.
 - The organizer's reset also deletes the zip.
 - The retention purge (Q29) deletes photos, guests and the zip but keeps the settings, so the old link still opens the "album deleted" page; only "Tout effacer" resets the settings.
+- Load test (Q31): `node scripts/load-test.mjs --url <site>` sends N guests' rolls at once, checks nothing is lost or stored twice, then opens every album and downloads the zip in parallel; it runs "Tout effacer" and puts the settings back at the end (`--keep`, `--restore`). `scripts/pi-watch.sh` samples the app's memory, CPU and load on the Pi meanwhile.
 
 ### Fixed
 
@@ -59,6 +60,10 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Ouvrir la session maintenant" reopens a session that was ended or revealed: it clears an end or reveal time already passed (asking first when the album was revealed).
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
 - The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
+- "Tout effacer" also ends the session: after a reset nothing is open until the organizer sets a password and opens it again.
+- "Ouvrir la session" waits for a password (a session nobody can join is not open), and "Révéler" waits for a first photo.
+- Saving a reveal date that hides an album already revealed asks first, and so does a retention so short the album would be deleted within the hour.
+- An album deleted by the retention stays deleted when the retention is lengthened afterwards (it used to show as an empty, undeleted album).
 
 ### Removed
 

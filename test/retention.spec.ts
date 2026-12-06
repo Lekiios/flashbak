@@ -166,6 +166,16 @@ describe("retention (Q29)", () => {
 
     // The hourly job finds nothing more to do.
     expect(await t.retention.purgeIfExpired()).toBe(false);
+
+    // A longer retention set afterwards brings nothing back: still deleted.
+    await t.admin.updateEvent.fetch({
+      headers: token,
+      body: { retentionDays: 60 },
+    });
+    expect((await t.event()).purged).toBe(true);
+    expect(
+      (await t.album.getAlbum.fetch({ headers: back.headers() })).data.purged,
+    ).toBe(true);
   });
 
   it("never deletes before a reveal is set", async () => {

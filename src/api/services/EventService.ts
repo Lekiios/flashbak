@@ -103,13 +103,16 @@ export class EventService {
     ).toISOString();
   }
 
-  /** Whether the album of the current reveal was already deleted. */
+  /**
+   * Whether the album of the current reveal was already deleted: a purge
+   * after this reveal. A longer retention set afterwards does not bring the
+   * photos back, so it does not undo this either.
+   */
   isPurged(event: EventRow): boolean {
-    const expires = this.expiresAt(event);
     return Boolean(
-      expires &&
+      event.revealAt &&
       event.purgedAt &&
-      Date.parse(event.purgedAt) >= Date.parse(expires),
+      Date.parse(event.purgedAt) >= Date.parse(event.revealAt),
     );
   }
 
@@ -130,12 +133,17 @@ export class EventService {
   /**
    * Every setting back to its default: name, password, times, rolls,
    * retention. Only the reset time survives, so a shot from the old run
-   * still waiting on a phone stays refused.
+   * still waiting on a phone stays refused. The session is ended: nothing
+   * opens again until the organizer sets a password and opens it.
    */
   async restoreDefaults(): Promise<EventRow> {
     const { resetAt } = await this.get();
     await this.events.deleteById(EVENT_ID);
-    return await this.events.create({ id: EVENT_ID, resetAt });
+    return await this.events.create({
+      id: EVENT_ID,
+      resetAt,
+      sessionEndsAt: this.time.nowISOString(),
+    });
   }
 
   /**
