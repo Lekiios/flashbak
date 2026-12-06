@@ -48,6 +48,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Liens à partager" at the top of Réglages: the invitation link and, once built, the zip link (`/zip#k=…`, which gets the phone in and downloads the zip), each shown in full with Copier and Partager.
 - The organizer's reset also deletes the zip.
 - The retention purge (Q29) deletes photos, guests and the zip but keeps the settings, so the old link still opens the "album deleted" page; only "Tout effacer" resets the settings.
+- Load test (Q31): `node scripts/load-test.mjs --url <site>` sends N guests' rolls at once, checks nothing is lost or stored twice, then opens every album and downloads the zip in parallel; it runs "Tout effacer" and puts the settings back at the end (`--keep`, `--restore`). `scripts/pi-watch.sh` samples the app's memory, CPU and load on the Pi meanwhile.
 
 ### Fixed
 

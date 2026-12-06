@@ -126,10 +126,6 @@ export class RollService {
   }
 
   /**
-   * Shots are taken while the session is open; one taken offline before the
-   * end may still arrive later, up to a day after the reveal.
-   */
-  /**
    * A phone that waited with shots from before a reset sends them later: they
    * belong to a party that was wiped, so they leave the phone without a trace.
    */
@@ -142,6 +138,10 @@ export class RollService {
     }
   }
 
+  /**
+   * Shots are taken while the session is open; one taken offline before the
+   * end may still arrive later, up to a day after the reveal.
+   */
   protected checkWindow(event: EventRow, capturedAt: string) {
     const now = this.time.nowMillis();
     const at = (value?: string) => (value ? Date.parse(value) : undefined);
