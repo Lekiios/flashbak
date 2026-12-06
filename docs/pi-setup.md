@@ -26,7 +26,7 @@ Do the steps in order. Each one ends with a check.
 | cgroup           | v2, controllers `cpuset cpu io memory pids`. Memory enabled on 2026-12-05 (step 3 done; the old boot line is in `cmdline.txt.bak`)                                                                                                                                                                            |
 | USB key          | SanDisk Extreme Pro 128 GB, ext4 `ssd`, mounted at `/mnt/ssd` via fstab (UUID `127420e2-…`), 111 GB free, about 29 MB/s read and 12 MB/s write (USB 2)                                                                                                                                                        |
 | Clock            | Europe/Paris, NTP active and synchronized                                                                                                                                                                                                                                                                     |
-| Installed        | Docker 29.10.1 + Compose 5.8.1 (data-root `/mnt/ssd/docker`, log driver `local`), Bay 0.41.0 (`/opt/bay/bin/bay`, root `/mnt/ssd/bay`, still on the Let's Encrypt **staging** CA). No git or Node: builds happen on the laptop                                                                                |
+| Installed        | Docker 29.10.1 + Compose 5.8.1 (data-root `/mnt/ssd/docker`, log driver `local`), Bay 0.41.0 (`/opt/bay/bin/bay`, root `/mnt/ssd/bay`, Let's Encrypt **production** certificate since 2026-12-06, valid to 2027-03-06, renewed automatically). No git or Node: builds happen on the laptop                    |
 | Provisioning     | cloud-init (Raspberry Pi Imager): it owns the hostname, the user and the SSH settings                                                                                                                                                                                                                         |
 
 ---
@@ -361,10 +361,10 @@ sudo BAY_SOCKET=/run/bay/control.sock bay harden flashbak/production --memory 38
 
 ```bash
 H=https://elsl-server.freeboxos.fr; T=<SPIKE_TOKEN>
-curl -k $H/   # Bay answers 404 for /health on the public side, by design
-curl -k -H "x-spike-token: $T" -F 'file=@photo.jpg;type=image/jpeg' $H/api/spike/photo
-curl -k -H "x-spike-token: $T" $H/api/spike/photos
-curl -k -H "x-spike-token: $T" -H 'content-type: application/json' -d '{"to":"you@gmail.com"}' $H/api/spike/email   # later, once Flashbak is set up (Q28)
+curl $H/   # Bay answers 404 for /health on the public side, by design
+curl -H "x-spike-token: $T" -F 'file=@photo.jpg;type=image/jpeg' $H/api/spike/photo
+curl -H "x-spike-token: $T" $H/api/spike/photos
+curl -H "x-spike-token: $T" -H 'content-type: application/json' -d '{"to":"you@gmail.com"}' $H/api/spike/email   # later, once Flashbak is set up (Q28)
 ```
 
 Expected results:
@@ -377,7 +377,7 @@ Expected results:
   (photos are backed up by rsync, step 10). After the first deploy, acknowledge the
   empty database once with `bay restore flashbak/production --dismiss`.
 
-`-k` is only needed while the certificate comes from staging.
+Add `-k` to each `curl` while the certificate still comes from staging.
 
 **When everything passes:** remove the `--acme-ca …staging…` line from
 `/etc/systemd/system/bay.service`, then:
@@ -386,7 +386,13 @@ Expected results:
 sudo systemctl daemon-reload && sudo systemctl restart bay
 ```
 
-Redeploy once, and check that `curl -I https://elsl-server.freeboxos.fr/` works without `-k`.
+Bay keeps certificates per CA (`/mnt/ssd/bay/certs/certificates/<ca>/`), so it
+requests a fresh production one on the next HTTPS request; no redeploy needed.
+Check that `curl -I https://elsl-server.freeboxos.fr/` works without `-k`.
+
+Done 2026-12-06: production certificate issued in 26 s (HTTP-01 over IPv4),
+valid until 2027-03-06 and renewed automatically. HTTP answers 308 to HTTPS.
+The staging unit is kept as `/etc/systemd/system/bay.service.staging.bak`.
 
 ## Day-to-day
 
