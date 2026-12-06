@@ -62,6 +62,11 @@ export class RollService {
     );
   }
 
+  /** Every photo received tonight, hidden ones too: the shared roll (F6). */
+  async partyTotal(): Promise<number> {
+    return await this.photos.count();
+  }
+
   async roll(device: DeviceRow, event?: EventRow): Promise<Roll> {
     const size = this.size(device, event ?? (await this.events.get()));
     const used = await this.photos.count({ deviceId: { eq: device.id } });

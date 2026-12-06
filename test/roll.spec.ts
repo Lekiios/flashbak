@@ -217,6 +217,26 @@ describe("roll (Q12, F3, D-009)", () => {
   });
 });
 
+describe("collective counter (Q13, F6)", () => {
+  it("counts every guest's photos, and only the number", async () => {
+    const t = await setup();
+    const lea = await t.join("Léa");
+    const max = await t.join("Max");
+    await t.shoot(lea);
+    await t.shoot(lea);
+    await t.shoot(max);
+
+    const state = await t.guest.getState.fetch({ headers: max.headers() });
+    expect(state.data.guest?.partyPhotos).toBe(3);
+    // A number and the guest's own roll: no photo, no file id, no name.
+    expect(Object.keys(state.data.guest ?? {}).sort()).toEqual([
+      "firstName",
+      "partyPhotos",
+      "roll",
+    ]);
+  });
+});
+
 describe("photographer credit (Q14, F10)", () => {
   it("tells two guests with the same first name apart", async () => {
     const t = await setup();

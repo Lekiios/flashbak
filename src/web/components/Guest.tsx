@@ -15,6 +15,9 @@ import { Shell } from "./Shell.tsx";
  * (#k=…), exchanges it once for the device cookie, and removes it from the
  * address bar so it is not shared by accident.
  */
+/** How often a guest's page asks for the shared count and its roll. */
+const POLL_MS = 5_000;
+
 const Guest = () => {
   const api = useClient<GuestController>();
   const [state, setState] = useState<GuestState>();
@@ -31,13 +34,31 @@ const Guest = () => {
     if (event.type === "stored") {
       setState((prev) =>
         prev?.guest
-          ? { ...prev, guest: { ...prev.guest, roll: event.roll } }
+          ? {
+              ...prev,
+              guest: {
+                ...prev.guest,
+                roll: event.roll,
+                partyPhotos: prev.guest.partyPhotos + 1,
+              },
+            }
           : prev,
       );
     }
     // Roll full or session over: the server knows best, ask it.
     if (event.type === "refused") refresh();
   });
+
+  // Every few seconds while the page is on screen: the party's photo count
+  // (F6), and the organizer's changes to the roll or the session (F9).
+  const isGuest = state?.access === "guest";
+  useEffect(() => {
+    if (!isGuest) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [isGuest]);
 
   useEffect(() => {
     const run = async () => {
@@ -119,6 +140,7 @@ const Guest = () => {
         size={roll.size}
         pending={shots.pending}
         autoStart={justJoined}
+        partyPhotos={state.guest.partyPhotos}
         onShot={(shot) =>
           shots.add({
             clientId: crypto.randomUUID(),
