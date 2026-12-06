@@ -20,6 +20,10 @@ export const CameraScreen = (props: {
   pending: number;
   /** Photos the whole party has taken (F6). */
   partyPhotos: number;
+  /** The server could not be reached: shots wait on the phone. */
+  offline: boolean;
+  /** The shot the server just confirmed, for "au labo ✓" (Q16). */
+  lastSent?: number;
   /** Just came from the first-use screen, which already explained the prompt. */
   autoStart: boolean;
   onShot: (shot: Encoded & { capturedAt: string }) => void;
@@ -139,12 +143,22 @@ export const CameraScreen = (props: {
           La photo n'est pas partie, réessaie.
         </p>
       )}
-      {props.pending > 0 && (
-        <p className="shrink-0 px-5 text-center text-xs text-stone-400">
-          {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
-          labo…
-        </p>
-      )}
+      <p
+        className="h-5 shrink-0 px-5 text-center text-xs text-stone-400"
+        aria-live="polite"
+      >
+        {props.lastSent !== undefined ? (
+          <span className="text-emerald-400">
+            Photo n°{props.lastSent} au labo ✓
+          </span>
+        ) : props.offline && props.pending > 0 ? (
+          `Hors ligne : ${props.pending} photo${props.pending > 1 ? "s" : ""} gardée${props.pending > 1 ? "s" : ""} sur ton téléphone, envoi au retour du réseau`
+        ) : props.offline ? (
+          "Hors ligne : tu peux continuer à photographier"
+        ) : props.pending > 0 ? (
+          `${props.pending} photo${props.pending > 1 ? "s" : ""} en route vers le labo…`
+        ) : null}
+      </p>
 
       <footer className="flex shrink-0 items-end justify-between px-8 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <button

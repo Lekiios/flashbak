@@ -50,13 +50,14 @@ export const ReadyScreen = (props: {
             ? "Pellicule terminée ! Elle part au labo, rendez-vous au développement."
             : "Ton appareil photo est prêt. 📷")}
         {event.phase === "closed" &&
-          "Ta pellicule est au labo. Développement demain matin !"}
+          `Ta pellicule est au labo. Développement ${time(event.revealAt) ?? "demain matin"} !`}
         {event.phase === "revealed" && "L'album est développé !"}
       </p>
       {props.pending > 0 && (
         <p className="mt-4 text-sm text-stone-400">
           {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
-          labo… Garde la page ouverte.
+          labo… Si tu fermes la page, rien n'est perdu : rouvre-la plus tard
+          pour finir l'envoi.
         </p>
       )}
       {event.phase !== "revealed" && (

@@ -4,34 +4,58 @@ import { useEffect, useState } from "react";
 import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { useShotQueue } from "../camera/useShotQueue.ts";
+import { recall, remember } from "../lastState.ts";
+import { registerServiceWorker } from "../serviceWorker.ts";
 import { CameraScreen } from "./CameraScreen.tsx";
 import { FirstUseScreen } from "./FirstUseScreen.tsx";
 import { LockedScreen } from "./LockedScreen.tsx";
 import { ReadyScreen } from "./ReadyScreen.tsx";
 import { Shell } from "./Shell.tsx";
 
-/**
- * The guest page (F1, D-006). Reads the event password from the link fragment
- * (#k=…), exchanges it once for the device cookie, and removes it from the
- * address bar so it is not shared by accident.
- */
 /** How often a guest's page asks for the shared count and its roll. */
 const POLL_MS = 5_000;
 
+/**
+ * The guest page (F1, D-006). Reads the event password from the link fragment
+ * (#k=…), exchanges it once for the device cookie, and removes it from the
+ * address bar so it is not shared by accident. Without network it opens on
+ * the last known state, and shots wait on the phone (D-005).
+ */
 const Guest = () => {
   const api = useClient<GuestController>();
   const [state, setState] = useState<GuestState>();
   const [linkError, setLinkError] = useState(false);
   const [justJoined, setJustJoined] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [noNetwork, setNoNetwork] = useState(false);
+  const [lastSent, setLastSent] = useState<number>();
 
   const refresh = () => {
     api
       .getState()
-      .then(setState)
-      .catch(() => undefined);
+      .then((fresh) => {
+        setState(fresh);
+        setOffline(false);
+      })
+      .catch(() => setOffline(true));
   };
+
+  useEffect(() => {
+    if (state) remember(state);
+  }, [state]);
+
+  useEffect(() => registerServiceWorker(), []);
+
+  // "Photo n°3 au labo ✓" for a moment after the server confirms it (Q16).
+  useEffect(() => {
+    if (lastSent === undefined) return;
+    const timer = setTimeout(() => setLastSent(undefined), 2_500);
+    return () => clearTimeout(timer);
+  }, [lastSent]);
   const shots = useShotQueue((event) => {
     if (event.type === "stored") {
+      setLastSent(event.shotNumber);
+      setOffline(false);
       setState((prev) =>
         prev?.guest
           ? {
@@ -83,7 +107,16 @@ const Guest = () => {
         setState(current);
       }
     };
-    run().catch(() => setState(undefined));
+    run().catch(() => {
+      // No network: the last known state, if this phone was here before.
+      const saved = recall();
+      if (saved) {
+        setState(saved);
+        setOffline(true);
+      } else {
+        setNoNetwork(true);
+      }
+    });
     // An invitation link tapped while this page is already open only changes
     // the fragment: no reload, so listen for it.
     const onHash = () => {
@@ -92,6 +125,25 @@ const Guest = () => {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, [api]);
+
+  if (!state && noNetwork) {
+    return (
+      <Shell>
+        <h1 className="text-2xl font-bold">Pas de réseau</h1>
+        <p className="mt-3 text-stone-300">
+          Il faut du réseau la première fois. Approche-toi du Wi-Fi ou active
+          les données, puis réessaie.
+        </p>
+        <button
+          type="button"
+          onClick={() => location.reload()}
+          className="mt-6 w-full rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
+        >
+          Réessayer
+        </button>
+      </Shell>
+    );
+  }
 
   if (!state) {
     return (
@@ -141,6 +193,8 @@ const Guest = () => {
         pending={shots.pending}
         autoStart={justJoined}
         partyPhotos={state.guest.partyPhotos}
+        offline={offline}
+        lastSent={lastSent}
         onShot={(shot) =>
           shots.add({
             clientId: crypto.randomUUID(),
