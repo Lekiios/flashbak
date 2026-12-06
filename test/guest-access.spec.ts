@@ -197,9 +197,9 @@ describe("event phase", () => {
     const hour = 3_600_000;
     const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 
-    // No password yet: nobody can join, so nothing has started.
+    // No start yet: not open until the organizer opens it.
     expect(events.phase(fresh)).toBe("before");
-    const event = { ...fresh, passwordHash: "set" };
+    const event = { ...fresh, sessionStartsAt: at(-hour) };
     expect(events.phase(event)).toBe("open");
     expect(events.phase({ ...event, sessionStartsAt: at(hour) })).toBe(
       "before",

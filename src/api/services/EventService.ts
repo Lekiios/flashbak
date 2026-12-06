@@ -9,9 +9,9 @@ import {
   type EventRow,
   eventEntity,
 } from "../entities/eventEntity.ts";
+import { type EventPhase, phaseAt } from "../phase.ts";
 
-/** Where the party stands, from the guests' point of view (F9, F7). */
-export type EventPhase = "before" | "open" | "closed" | "revealed";
+export type { EventPhase } from "../phase.ts";
 
 export interface EventSettings {
   name?: string;
@@ -133,8 +133,8 @@ export class EventService {
   /**
    * Every setting back to its default: name, password, times, rolls,
    * retention. Only the reset time survives, so a shot from the old run
-   * still waiting on a phone stays refused. With no password the session is
-   * not open (see phase): nothing starts until the organizer sets one.
+   * still waiting on a phone stays refused. With no start the session is not
+   * open (see phase) until the organizer opens it.
    */
   async restoreDefaults(): Promise<EventRow> {
     const { resetAt } = await this.get();
@@ -159,17 +159,6 @@ export class EventService {
   }
 
   phase(event: EventRow): EventPhase {
-    const now = this.time.nowMillis();
-    const at = (value?: string) => (value ? Date.parse(value) : undefined);
-    const reveal = at(event.revealAt);
-    if (reveal !== undefined && now >= reveal) return "revealed";
-    // No password: nobody can join, so the session has not started, whatever
-    // the times say (a new event, or right after "Tout effacer").
-    if (!event.passwordHash) return "before";
-    const start = at(event.sessionStartsAt);
-    if (start !== undefined && now < start) return "before";
-    const end = at(event.sessionEndsAt);
-    if (end !== undefined && now >= end) return "closed";
-    return "open";
+    return phaseAt(event, this.time.nowMillis());
   }
 }

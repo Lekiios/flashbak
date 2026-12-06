@@ -63,7 +63,11 @@ const setup = async () => {
 
   const settings = (body: EventSettings) =>
     admin.updateEvent.run({ headers: { "x-admin-token": ADMIN_TOKEN }, body });
-  await settings({ password: "soiree-2027", defaultRollSize: 3 });
+  await settings({
+    password: "soiree-2027",
+    defaultRollSize: 3,
+    sessionStartsAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  });
 
   /** A guest who unlocked and picked a first name. */
   const join = async (firstName = "Léa") => {
@@ -168,8 +172,18 @@ describe("roll (Q12, F3, D-009)", () => {
     const t = await setup();
     const phone = await t.join();
 
+    // Not open (yet, or again): "try later", so the phone keeps the shot.
     await t.settings({ sessionStartsAt: at(HOUR) });
-    expect(await statusOf(t.shoot(phone))).toBe(403);
+    expect(await statusOf(t.shoot(phone))).toBe(425);
+
+    // Taken while open, sent while the start is cleared: kept, then lands
+    // once the session opens again.
+    await t.settings({ sessionStartsAt: at(-HOUR) });
+    const queued = { clientId: crypto.randomUUID(), capturedAt: at(-1_000) };
+    await t.settings({ sessionStartsAt: null });
+    expect(await statusOf(t.shoot(phone, queued))).toBe(425);
+    await t.settings({ sessionStartsAt: at(-500) });
+    expect(await statusOf(t.shoot(phone, queued))).toBe(200);
 
     // Closed: a shot taken before the end, queued offline, still lands.
     await t.settings({

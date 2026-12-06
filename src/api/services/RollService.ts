@@ -146,7 +146,13 @@ export class RollService {
     const now = this.time.nowMillis();
     const at = (value?: string) => (value ? Date.parse(value) : undefined);
     if (this.events.phase(event) === "before") {
-      throw new ForbiddenError("The session has not started");
+      // 425, not 403: the phone keeps the shot and tries again. A shot
+      // taken while open, then stopped by a cleared or later start, arrives
+      // once the organizer opens again instead of being dropped.
+      throw new HttpError(
+        { status: 425 },
+        { message: "The session is not open: try again later" },
+      );
     }
     const end = at(event.sessionEndsAt);
     if (end !== undefined && Date.parse(capturedAt) > end) {
