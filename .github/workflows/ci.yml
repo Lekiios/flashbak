@@ -1,0 +1,46 @@
+# CI: lint, conventions, typecheck, tests, migration check and build on every
+# push and pull request (decision D-010). No deploy here: deploys from `main`
+# come after the party (epic E8).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push on the same branch or PR cancels the run still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      # Node 25+ ships without corepack. Yarn classic follows `yarnPath` in
+      # .yarnrc.yml, so this runs the yarn 4 release committed in .yarn/releases.
+      - name: Install yarn
+        run: npm install --global yarn@1
+
+      - name: Cache yarn packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      - name: Verify
+        run: yarn verify

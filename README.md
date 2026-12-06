@@ -48,12 +48,13 @@ Alepha's documentation for the installed version is offline: `npx alepha docs`.
 | anything else, pull requests | `yarn verify` | nothing                                                                    |
 
 Feature branches start from `develop`; a release is a merge of `develop` into
-`main`. CI comes right after the infrastructure spike; automatic deploys from
-`main` come after the party (decision D-010). Until then, deploys run from a
+`main` (see [docs/git-flow.md](docs/git-flow.md)). CI runs on GitHub Actions;
+automatic deploys from `main` come after the party (decision D-010). Until then, deploys run from a
 laptop with `npx alepha deploy --env production`.
 
 ## Docs
 
 - [docs/pi-setup.md](docs/pi-setup.md): setting up the Pi, Bay, the Freebox and the first deploy.
+- [docs/git-flow.md](docs/git-flow.md): branches, releases, hotfixes and branch protection.
 - [CHANGELOG.md](CHANGELOG.md): what changed, release by release.
 - Planning (spec, decisions, epics and quests) lives in the Lore project `flashbak`.

@@ -21,6 +21,8 @@ All notable changes to Flashbak are recorded here. The format follows
 - `yarn backup`: copies production photos and the database from the Pi to the laptop.
 - Zip spike under `/api/spike/zip`: builds a STORED zip with Alepha's `ZipArchive` and serves it with HTTP Range, ETag and `If-Range`, since Alepha's own downloads can't resume.
 - `@types/node` as a dev dependency: the app only runs on Node.
+- GitHub Actions CI: `yarn verify` on every push and pull request, Node 26, yarn cache.
+- Git flow guide in `docs/git-flow.md`.
 
 ### Removed
 
