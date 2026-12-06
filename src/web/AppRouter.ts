@@ -17,6 +17,12 @@ export class AppRouter {
     lazy: () => import("./components/Guest.tsx"),
   });
 
+  /** The zip link the organizer shares (/zip#k=…, Q27). */
+  zip = $page({
+    path: "/zip",
+    lazy: () => import("./components/ZipPage.tsx"),
+  });
+
   /** The organizer console, opened by the secret link (E4, D-006). */
   orga = $page({
     path: "/orga",

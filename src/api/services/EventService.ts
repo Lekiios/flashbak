@@ -19,6 +19,7 @@ export interface EventSettings {
   defaultRollSize?: number;
   birthdayRollSize?: number;
   expectedGuests?: number;
+  retentionDays?: number;
   sessionStartsAt?: string | null;
   sessionEndsAt?: string | null;
   revealAt?: string | null;
@@ -47,6 +48,8 @@ export class EventService {
       patch.birthdayRollSize = rest.birthdayRollSize;
     if (rest.expectedGuests !== undefined)
       patch.expectedGuests = rest.expectedGuests;
+    if (rest.retentionDays !== undefined)
+      patch.retentionDays = rest.retentionDays;
     // null clears a time (no session start: open now; no reveal: not yet).
     const times: Record<string, string | null> = {};
     for (const key of [
@@ -90,6 +93,30 @@ export class EventService {
         "Times must follow each other: start, then end, then reveal",
       );
     }
+  }
+
+  /** When the album and everything with it is deleted (Q29); unset before a reveal. */
+  expiresAt(event: EventRow): string | undefined {
+    if (!event.revealAt) return undefined;
+    return new Date(
+      Date.parse(event.revealAt) + event.retentionDays * 86_400_000,
+    ).toISOString();
+  }
+
+  /** Whether the album of the current reveal was already deleted. */
+  isPurged(event: EventRow): boolean {
+    const expires = this.expiresAt(event);
+    return Boolean(
+      expires &&
+      event.purgedAt &&
+      Date.parse(event.purgedAt) >= Date.parse(expires),
+    );
+  }
+
+  async markPurged(): Promise<void> {
+    await this.events.updateById(EVENT_ID, {
+      purgedAt: this.time.nowISOString(),
+    });
   }
 
   /** Records a reset (see eventEntity.resetAt): settings stay as they are. */

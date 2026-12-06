@@ -43,6 +43,10 @@ All notable changes to Flashbak are recorded here. The format follows
 - Nothing before the reveal (Q25): the album and its images answer 403 to every guest, the birthday person included; Alepha's own `/api/files` and `/public/files` routes never serve a photo, before or after.
 - "Lien d'invitation" in Réglages: copy or share the invitation link, which also opens the album after the reveal.
 - `robots.txt` refuses every crawler (Q30), next to the `noindex` meta tag; album images carry `X-Robots-Tag: noindex`.
+- Album zip (Q27): the whole album in one download, every visible photo in both sizes (`flashbak/photos/` and `flashbak/petites/`, named `007-Léa-3.jpg`), hidden ones left out. The Pi builds it on the first ask after the reveal and keeps it until the photos change; it is served from disk with HTTP Range, so a cut download resumes. Plain stored zip, no new dependency. Button on the album page.
+- Retention (Q29): the album is deleted a set number of days after the reveal (30 by default, "Conservation" in Réglages): every photo with its files, the zip and every guest (names, emails), by an hourly job; the settings stay. The album then says it was deleted. `yarn backup:purge` deletes the laptop copy (asks first); `yarn backup` says when the retention ends and no longer copies the zip.
+- "Liens à partager" at the top of Réglages: the invitation link and, once built, the zip link (`/zip#k=…`, which gets the phone in and downloads the zip), each shown in full with Copier and Partager.
+- The organizer's reset also deletes the zip.
 
 ### Fixed
 
