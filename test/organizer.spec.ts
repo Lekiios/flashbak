@@ -393,8 +393,10 @@ describe("reset", () => {
     });
     expect(event.password).toBeUndefined();
     expect(event.sessionStartsAt).toBeUndefined();
-    expect(event.sessionEndsAt).toBeUndefined();
     expect(event.revealAt).toBeUndefined();
+    // The session ends with the reset: nothing opens by itself.
+    expect(event.sessionEndsAt).toBeDefined();
+    expect(event.phase).toBe("closed");
 
     // The old link no longer opens anything: no password, nobody gets in.
     expect(
@@ -407,6 +409,9 @@ describe("reset", () => {
     // it back with a fresh roll, and the name Léa is free again.
     expect((await t.state(phone)).access).toBe("locked");
     await t.settings({ password: "fete-2028" });
+    // Closed: a shot taken now is refused until the organizer reopens.
+    expect(await statusOf(t.shoot(phone, at(1_000)))).not.toBe(200);
+    await t.settings({ sessionEndsAt: null });
     phone.keep(
       (
         await t.guest.unlock.fetch({
