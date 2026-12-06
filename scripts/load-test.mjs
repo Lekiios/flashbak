@@ -185,7 +185,7 @@ log(
 const password = before.password || `load-test-${randomUUID().slice(0, 8)}`;
 await admin("PATCH", "/admin/event", {
   ...(before.password ? {} : { password }),
-  sessionStartsAt: null,
+  sessionStartsAt: new Date(Date.now() - 1_000).toISOString(),
   sessionEndsAt: null,
   revealAt: null,
   defaultRollSize: Math.max(before.defaultRollSize, SHOTS),

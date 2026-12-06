@@ -117,12 +117,14 @@ export class ShotQueue {
 }
 
 /**
- * Worth another try: no network, server trouble, overload, and 401 (the
- * device cookie may come back; dropping the photo would lose it for good).
+ * Worth another try: no network, server trouble, overload, 401 (the device
+ * cookie may come back; dropping the photo would lose it for good) and 425
+ * (the session is not open right now, and may open again).
  */
 export const isRetryable = (status?: number) =>
   status === undefined ||
   status === 401 ||
   status === 408 ||
+  status === 425 ||
   status === 429 ||
   status >= 500;

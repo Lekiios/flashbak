@@ -60,9 +60,11 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Ouvrir la session maintenant" reopens a session that was ended or revealed: it clears an end or reveal time already passed (asking first when the album was revealed).
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
 - The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
-- "Tout effacer" also stops the session, with every date field left empty: an event with no password counts as not started. The first password saved with no start date asks before opening the session.
-- "Ouvrir la session" waits for a password (a session nobody can join is not open), and "Révéler" waits for a first photo.
-- Saving a reveal date that hides an album already revealed asks first, and so does a retention so short the album would be deleted within the hour.
+- "Tout effacer" also stops the session, with every date field left empty. A session opens only at a start date: an empty start means not open yet (it used to mean open), and "Ouvrir la session maintenant" is always available and sets the start to the current time.
+- "Révéler" waits for a first photo, and opening a session with no password yet says nobody can join until one is set.
+- Saving dates that open, stop, reveal or hide the album asks first, like the buttons do (the console computes the phase with the server's own rule, `src/api/phase.ts`), and so does a retention so short the album would be deleted within the hour.
+- "Révéler maintenant" works from a stopped session too, and ends the session itself when its end is still to come; it waits only for a start still to come or a first photo.
+- A shot sent while the session is not open (start cleared or moved later during the party) gets a 425 "try later" instead of a 403: the phone keeps it and it lands once the session opens again, instead of being dropped.
 - An album deleted by the retention stays deleted when the retention is lengthened afterwards (it used to show as an empty, undeleted album).
 
 ### Removed
