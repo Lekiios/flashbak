@@ -1,0 +1,296 @@
+import { Alepha } from "alepha";
+import { describe, expect, it } from "vitest";
+
+import { AdminController } from "../src/api/controllers/AdminController.ts";
+import { GuestController } from "../src/api/controllers/GuestController.ts";
+import type { EventSettings } from "../src/api/services/EventService.ts";
+
+const ADMIN_TOKEN = "admin-token-for-tests-0123456789";
+const HOUR = 3_600_000;
+const at = (offset: number) => new Date(Date.now() + offset).toISOString();
+
+/** A phone or the organizer's browser: keeps the cookies it is given. */
+class Browser {
+  protected jar = new Map<string, string>();
+
+  headers(): Record<string, string> {
+    const cookie = [...this.jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    return cookie ? { cookie } : {};
+  }
+
+  keep(raw: Response | undefined) {
+    for (const line of raw?.headers.getSetCookie() ?? []) {
+      const [pair] = line.split(";");
+      const index = pair.indexOf("=");
+      const value = pair.slice(index + 1).trim();
+      const name = pair.slice(0, index).trim();
+      if (value === "" || /max-age=0\b/i.test(line)) this.jar.delete(name);
+      else this.jar.set(name, value);
+    }
+  }
+}
+
+const jpeg = (name: string) =>
+  new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9, 9])], name, {
+    type: "image/jpeg",
+  });
+
+const statusOf = async (call: Promise<{ status: number }>) =>
+  call.then(
+    (res) => res.status,
+    (error: { data?: { status?: number } }) => error.data?.status,
+  );
+
+const token = { "x-admin-token": ADMIN_TOKEN };
+
+const setup = async () => {
+  const alepha = Alepha.create({
+    env: { APP_SECRET: "s".repeat(40), ADMIN_TOKEN },
+  })
+    .with(GuestController)
+    .with(AdminController);
+  const guest = alepha.inject(GuestController);
+  const admin = alepha.inject(AdminController);
+  await alepha.start();
+
+  const settings = (body: EventSettings) =>
+    admin.updateEvent.fetch({ headers: token, body });
+  await settings({ password: "soiree-2027", defaultRollSize: 5 });
+
+  const join = async (firstName: string) => {
+    const phone = new Browser();
+    const res = await guest.unlock.fetch({ body: { password: "soiree-2027" } });
+    phone.keep(res.raw);
+    await guest.updateProfile.fetch({
+      body: { firstName },
+      headers: phone.headers(),
+    });
+    return phone;
+  };
+
+  let clock = 0;
+  const shoot = (phone: Browser, capturedAt?: string) =>
+    guest.uploadShot.fetch({
+      body: {
+        clientId: crypto.randomUUID(),
+        shotNumber: 1,
+        capturedAt: capturedAt ?? at(-60_000 + (clock += 3_000)),
+        full: jpeg("full.jpg"),
+        album: jpeg("album.jpg"),
+      },
+      headers: phone.headers(),
+    });
+
+  const state = async (phone: Browser) =>
+    (await guest.getState.fetch({ headers: phone.headers() })).data;
+  const guests = async () =>
+    (await admin.listGuests.fetch({ headers: token })).data.guests;
+  const photos = async () =>
+    (await admin.listPhotos.fetch({ headers: token })).data.photos;
+
+  return { guest, admin, settings, join, shoot, state, guests, photos };
+};
+
+describe("organizer access (Q20, D-006)", () => {
+  it("trades the secret token for a cookie, and refuses anyone else", async () => {
+    const t = await setup();
+    const orga = new Browser();
+    expect(
+      await statusOf(t.admin.getEvent.fetch({ headers: orga.headers() })),
+    ).toBe(401);
+    expect(
+      await statusOf(t.admin.login.fetch({ body: { token: "wrong" } })),
+    ).toBe(401);
+
+    const res = await t.admin.login.fetch({ body: { token: ADMIN_TOKEN } });
+    orga.keep(res.raw);
+    expect(
+      (await t.admin.getEvent.fetch({ headers: orga.headers() })).data.name,
+    ).toBe("Flashbak");
+
+    // A guest's device cookie is not an organizer cookie.
+    const phone = await t.join("Léa");
+    expect(
+      await statusOf(t.admin.listPhotos.fetch({ headers: phone.headers() })),
+    ).toBe(401);
+  });
+});
+
+describe("event settings (Q20, Q24)", () => {
+  it("changes during the party, and a time can be cleared", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+
+    await t.settings({ sessionStartsAt: at(HOUR) });
+    expect((await t.state(phone)).event.phase).toBe("before");
+    await t.settings({ sessionStartsAt: null });
+    expect((await t.state(phone)).event.phase).toBe("open");
+  });
+
+  it("reveals at once when the reveal is moved to now", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    await t.settings({ sessionEndsAt: at(-HOUR), revealAt: at(10 * HOUR) });
+    expect((await t.state(phone)).event.phase).toBe("closed");
+    await t.settings({ revealAt: at(-1_000) });
+    expect((await t.state(phone)).event.phase).toBe("revealed");
+  });
+
+  it("applies a roll size change at once, to guests already shooting", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    await t.shoot(phone);
+    await t.settings({ defaultRollSize: 12 });
+    expect((await t.state(phone)).guest?.roll).toEqual({
+      size: 12,
+      used: 1,
+      remaining: 11,
+    });
+
+    const [lea] = await t.guests();
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: lea.id },
+      body: { isBirthday: true },
+    });
+    expect((await t.state(phone)).guest?.roll.size).toBe(20);
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: lea.id },
+      body: { rollSize: 3 },
+    });
+    expect((await t.state(phone)).guest?.roll.size).toBe(3);
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: lea.id },
+      body: { rollSize: null },
+    });
+    expect((await t.state(phone)).guest?.roll.size).toBe(20);
+  });
+});
+
+describe("participants (Q21)", () => {
+  it("lists every guest with shots taken, left and the last one", async () => {
+    const t = await setup();
+    const lea = await t.join("Léa");
+    await t.join("Max");
+    await t.shoot(lea);
+    await t.shoot(lea);
+
+    const guests = await t.guests();
+    expect(guests.map((g) => [g.firstName, g.used, g.remaining])).toEqual([
+      ["Léa", 2, 3],
+      ["Max", 0, 5],
+    ]);
+    expect(guests[0].lastShotAt).toBeDefined();
+  });
+});
+
+describe("abuse controls (Q23)", () => {
+  it("refuses a blocked device", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    const [lea] = await t.guests();
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: lea.id },
+      body: { blocked: true },
+    });
+    expect(await statusOf(t.shoot(phone))).toBe(403);
+    expect((await t.state(phone)).access).toBe("blocked");
+  });
+
+  it("stops the whole event at its photo cap", async () => {
+    const t = await setup();
+    // One guest, the birthday roll of 2: cap = ceil(2 × 1.1) = 3.
+    await t.settings({ expectedGuests: 1, birthdayRollSize: 2 });
+    expect(
+      (await t.admin.getEvent.fetch({ headers: token })).data.photoCap,
+    ).toBe(3);
+    // 24 × 15 + 20 = 380, + 10 % = 418 exactly (not 419 from float rounding).
+    await t.settings({
+      expectedGuests: 25,
+      defaultRollSize: 15,
+      birthdayRollSize: 20,
+    });
+    expect(
+      (await t.admin.getEvent.fetch({ headers: token })).data.photoCap,
+    ).toBe(418);
+    await t.settings({
+      expectedGuests: 1,
+      defaultRollSize: 5,
+      birthdayRollSize: 2,
+    });
+    const a = await t.join("Léa");
+    const b = await t.join("Max");
+    await t.shoot(a);
+    await t.shoot(a);
+    await t.shoot(b);
+    expect(await statusOf(t.shoot(b))).toBe(409);
+  });
+
+  it("refuses two shots of one phone closer than a wind of the wheel", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    const now = Date.now();
+    expect(await statusOf(t.shoot(phone, new Date(now).toISOString()))).toBe(
+      200,
+    );
+    expect(
+      await statusOf(t.shoot(phone, new Date(now + 500).toISOString())),
+    ).toBe(409);
+    expect(
+      await statusOf(t.shoot(phone, new Date(now + 2_000).toISOString())),
+    ).toBe(200);
+  });
+});
+
+describe("moderation (Q22)", () => {
+  it("shows every photo with its photographer, and hides, shows, removes", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    await t.shoot(phone);
+    await t.shoot(phone);
+    const [newest] = await t.photos();
+    expect(newest.firstName).toBe("Léa");
+
+    await t.admin.updatePhoto.fetch({
+      headers: token,
+      params: { id: newest.id },
+      body: { hidden: true },
+    });
+    expect((await t.photos()).find((p) => p.id === newest.id)?.hidden).toBe(
+      true,
+    );
+
+    await t.admin.deletePhoto.fetch({
+      headers: token,
+      params: { id: newest.id },
+    });
+    expect(await t.photos()).toHaveLength(1);
+  });
+
+  it("serves a photo to the organizer only", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    await t.shoot(phone);
+    const [photo] = await t.photos();
+
+    const res = await t.admin.photoImage.fetch({
+      headers: token,
+      params: { id: photo.id, size: "album" },
+    });
+    expect(res.status).toBe(200);
+    expect(res.raw?.headers.get("cache-control")).toContain("private");
+
+    // The photographer themself cannot see it before the reveal (F5).
+    expect(
+      await statusOf(
+        t.admin.photoImage.fetch({
+          headers: phone.headers(),
+          params: { id: photo.id, size: "album" },
+        }),
+      ),
+    ).toBe(401);
+  });
+});

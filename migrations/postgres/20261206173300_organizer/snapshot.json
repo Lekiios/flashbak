@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f2b99265-e60e-4c10-ba5c-c1fc40a1e068",
+  "prevIds": ["3aaee869-6541-4ef2-a5bd-86e7a346d0f2"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "events", "expected_guests"],
+      "writes": [
+        "s|col|public.events.expected_guests",
+        "n|col|public.events.expected_guests",
+        "e|col|public.events.expected_guests"
+      ],
+      "reads": ["n|tbl|public.events", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "expected_guests",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "20",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
