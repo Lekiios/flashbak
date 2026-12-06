@@ -133,17 +133,13 @@ export class EventService {
   /**
    * Every setting back to its default: name, password, times, rolls,
    * retention. Only the reset time survives, so a shot from the old run
-   * still waiting on a phone stays refused. The session is ended: nothing
-   * opens again until the organizer sets a password and opens it.
+   * still waiting on a phone stays refused. With no password the session is
+   * not open (see phase): nothing starts until the organizer sets one.
    */
   async restoreDefaults(): Promise<EventRow> {
     const { resetAt } = await this.get();
     await this.events.deleteById(EVENT_ID);
-    return await this.events.create({
-      id: EVENT_ID,
-      resetAt,
-      sessionEndsAt: this.time.nowISOString(),
-    });
+    return await this.events.create({ id: EVENT_ID, resetAt });
   }
 
   /**
@@ -167,6 +163,9 @@ export class EventService {
     const at = (value?: string) => (value ? Date.parse(value) : undefined);
     const reveal = at(event.revealAt);
     if (reveal !== undefined && now >= reveal) return "revealed";
+    // No password: nobody can join, so the session has not started, whatever
+    // the times say (a new event, or right after "Tout effacer").
+    if (!event.passwordHash) return "before";
     const start = at(event.sessionStartsAt);
     if (start !== undefined && now < start) return "before";
     const end = at(event.sessionEndsAt);

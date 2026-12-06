@@ -193,10 +193,13 @@ describe("event phase", () => {
   it("follows the session and reveal times", async () => {
     const t = await setup();
     const events = t.events;
-    const event = await events.get();
+    const fresh = await events.get();
     const hour = 3_600_000;
     const at = (offset: number) => new Date(Date.now() + offset).toISOString();
 
+    // No password yet: nobody can join, so nothing has started.
+    expect(events.phase(fresh)).toBe("before");
+    const event = { ...fresh, passwordHash: "set" };
     expect(events.phase(event)).toBe("open");
     expect(events.phase({ ...event, sessionStartsAt: at(hour) })).toBe(
       "before",
