@@ -39,6 +39,10 @@ All notable changes to Flashbak are recorded here. The format follows
 - `GET/PATCH /api/admin/event`, `/api/admin/guests`, `/api/admin/photos` and `/api/admin/photos/:id/:size`, with the `X-Admin-Token` header or the organizer cookie.
 - Reset (`/orga` → Réglages → "Tout effacer…", or `POST /api/admin/reset` with `{"confirm":"RESET"}`): deletes every photo with its files and forgets every guest; the settings stay. Guests reopen the invitation link for a new roll; a shot still waiting on a phone from before the reset is refused for good (410) and leaves the phone.
 - The organizer sees the invitation password in Réglages, hidden by default with an "Afficher / Masquer" button. A password set before this shows as set: type it again once to make it visible.
+- Album (Q26): after the reveal, the invitation link and QR codes open the album, no first name needed. Every photo the organizer did not hide, in the order taken; filter by photographer; full-screen viewer with swipe; download at full size. `GET /api/album` and `/api/album/photos/:id/:size`, guests only, cached privately for 30 days.
+- Nothing before the reveal (Q25): the album and its images answer 403 to every guest, the birthday person included; Alepha's own `/api/files` and `/public/files` routes never serve a photo, before or after.
+- "Lien d'invitation" in Réglages: copy or share the invitation link, which also opens the album after the reveal.
+- `robots.txt` refuses every crawler (Q30), next to the `noindex` meta tag; album images carry `X-Robots-Tag: noindex`.
 
 ### Fixed
 
