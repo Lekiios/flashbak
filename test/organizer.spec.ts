@@ -118,6 +118,30 @@ describe("organizer access (Q20, D-006)", () => {
 });
 
 describe("event settings (Q20, Q24)", () => {
+  it("shows the invitation password to the organizer, never to guests", async () => {
+    const t = await setup();
+    const event = (await t.admin.getEvent.fetch({ headers: token })).data;
+    expect(event.password).toBe("soiree-2027");
+    const phone = await t.join("Léa");
+    expect(JSON.stringify(await t.state(phone))).not.toContain("soiree-2027");
+
+    await t.settings({ password: "nouveau-mdp" });
+    expect(
+      (await t.admin.getEvent.fetch({ headers: token })).data.password,
+    ).toBe("nouveau-mdp");
+    // The hash still decides: the new password unlocks, the old one no more.
+    expect(
+      await statusOf(
+        t.guest.unlock.fetch({ body: { password: "nouveau-mdp" } }),
+      ),
+    ).toBe(200);
+    expect(
+      await statusOf(
+        t.guest.unlock.fetch({ body: { password: "soiree-2027" } }),
+      ),
+    ).toBe(403);
+  });
+
   it("changes during the party, and a time can be cleared", async () => {
     const t = await setup();
     const phone = await t.join("Léa");
@@ -126,6 +150,28 @@ describe("event settings (Q20, Q24)", () => {
     expect((await t.state(phone)).event.phase).toBe("before");
     await t.settings({ sessionStartsAt: null });
     expect((await t.state(phone)).event.phase).toBe("open");
+  });
+
+  it("refuses times out of order: start, then end, then reveal", async () => {
+    const t = await setup();
+    const end = at(HOUR);
+    await t.settings({ sessionStartsAt: at(-HOUR), sessionEndsAt: end });
+    // An end before the start, a reveal before the end: refused, nothing saved.
+    expect(await statusOf(t.settings({ sessionEndsAt: at(-2 * HOUR) }))).toBe(
+      400,
+    );
+    expect(await statusOf(t.settings({ revealAt: at(0) }))).toBe(400);
+    const event = (await t.admin.getEvent.fetch({ headers: token })).data;
+    expect(event.sessionEndsAt).toBe(end);
+    expect(event.revealAt).toBeUndefined();
+
+    // "Reveal now" during the session ends it at the same instant: allowed.
+    const now = new Date().toISOString();
+    expect(
+      await statusOf(t.settings({ sessionEndsAt: now, revealAt: now })),
+    ).toBe(200);
+    // Clearing the end keeps a reveal valid on its own.
+    expect(await statusOf(t.settings({ sessionEndsAt: null }))).toBe(200);
   });
 
   it("reveals at once when the reveal is moved to now", async () => {
