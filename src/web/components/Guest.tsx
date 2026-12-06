@@ -6,6 +6,7 @@ import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { useShotQueue } from "../camera/useShotQueue.ts";
 import { recall, remember } from "../lastState.ts";
 import { registerServiceWorker } from "../serviceWorker.ts";
+import { AlbumScreen } from "./AlbumScreen.tsx";
 import { CameraScreen } from "./CameraScreen.tsx";
 import { FirstUseScreen } from "./FirstUseScreen.tsx";
 import { LockedScreen } from "./LockedScreen.tsx";
@@ -168,6 +169,12 @@ const Guest = () => {
 
   if (state.access === "locked") {
     return <LockedScreen linkError={linkError} onUnlocked={setState} />;
+  }
+
+  // The same link leads to the album once it is revealed (F7): no first name
+  // is needed to look, only to shoot.
+  if (state.event.phase === "revealed") {
+    return <AlbumScreen pending={shots.pending} />;
   }
 
   if (!state.guest?.firstName) {

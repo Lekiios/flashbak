@@ -89,6 +89,27 @@ export const SettingsTab = (props: {
   const now = () => clock.nowISOString();
 
   const isOpen = e.phase === "open";
+
+  /** The invitation link; after the reveal, the same link opens the album. */
+  const link = e.password
+    ? `${location.origin}/#k=${encodeURIComponent(e.password)}`
+    : undefined;
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    if (!link) return;
+    await navigator.clipboard.writeText(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2_000);
+  };
+
+  const share = async () => {
+    if (!link) return;
+    await navigator
+      .share({ title: e.name, url: link })
+      // Closing the share sheet rejects: nothing to report.
+      .catch(() => undefined);
+  };
   const isRevealed = e.phase === "revealed";
 
   const open = async () => {
@@ -162,6 +183,42 @@ export const SettingsTab = (props: {
   return (
     <div className="space-y-6">
       {dialog}
+      <section className="space-y-2">
+        <h2 className="text-sm font-bold text-stone-400 uppercase">
+          Lien d'invitation
+        </h2>
+        {link ? (
+          <>
+            <p className="text-sm text-stone-400">
+              {isRevealed
+                ? "Le même lien ouvre maintenant l'album."
+                : "Le même lien ouvrira l'album après la révélation."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void copy()}
+                className="rounded-lg bg-stone-800 py-3"
+              >
+                {copied ? "Copié ✓" : "Copier le lien"}
+              </button>
+              {"share" in navigator ? (
+                <button
+                  type="button"
+                  onClick={() => void share()}
+                  className="rounded-lg bg-stone-800 py-3"
+                >
+                  Partager…
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-stone-400">
+            Définis (ou retape) le mot de passe plus bas pour obtenir le lien.
+          </p>
+        )}
+      </section>
       <section className="grid grid-cols-1 gap-2">
         <h2 className="text-sm font-bold text-stone-400 uppercase">
           Tout de suite
