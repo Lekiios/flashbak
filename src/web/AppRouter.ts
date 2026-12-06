@@ -1,8 +1,19 @@
+import { $head } from "alepha/react/head";
 import { $page } from "alepha/react/router";
 
 export class AppRouter {
+  // French UI, never indexed: the event is private (spec, Privacy).
+  head = $head({
+    title: "Flashbak",
+    htmlAttributes: { lang: "fr" },
+    meta: [
+      { name: "robots", content: "noindex, nofollow" },
+      { name: "theme-color", content: "#0c0a09" },
+    ],
+  });
+
   home = $page({
     path: "/",
-    lazy: () => import("./components/Home.tsx"),
+    lazy: () => import("./components/Guest.tsx"),
   });
 }

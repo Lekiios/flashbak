@@ -23,7 +23,10 @@ All notable changes to Flashbak are recorded here. The format follows
 - `@types/node` as a dev dependency: the app only runs on Node.
 - GitHub Actions CI: `yarn verify` on every push and pull request, Node 26, yarn cache.
 - Git flow guide in `docs/git-flow.md`.
+- Event access (Q8): the event password from the invitation link (`#k=…`) or typed from a public QR code is exchanged for a signed HttpOnly device cookie; wrong attempts limited per browser and per IP; changing the password keeps devices already in.
+- First-use screen (Q9): first name, optional email and the sharing notice, in French.
+- `events` and `devices` tables, and a minimal organizer endpoint `PATCH /api/admin/event` behind `ADMIN_TOKEN`.
 
 ### Removed
 
-- The scaffold's hello-world endpoint and welcome page.
+- The scaffold's hello-world endpoint and welcome page; `/` is now the guest page.
