@@ -60,7 +60,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Ouvrir la session maintenant" reopens a session that was ended or revealed: it clears an end or reveal time already passed (asking first when the album was revealed).
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
 - The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
-- "Tout effacer" also ends the session: after a reset nothing is open until the organizer sets a password and opens it again.
+- "Tout effacer" also stops the session, with every date field left empty: an event with no password counts as not started. The first password saved with no start date asks before opening the session.
 - "Ouvrir la session" waits for a password (a session nobody can join is not open), and "Révéler" waits for a first photo.
 - Saving a reveal date that hides an album already revealed asks first, and so does a retention so short the album would be deleted within the hour.
 - An album deleted by the retention stays deleted when the retention is lengthened afterwards (it used to show as an empty, undeleted album).
