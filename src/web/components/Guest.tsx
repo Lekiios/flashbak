@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
+import { useShotQueue } from "../camera/useShotQueue.ts";
+import { CameraScreen } from "./CameraScreen.tsx";
 import { FirstUseScreen } from "./FirstUseScreen.tsx";
 import { LockedScreen } from "./LockedScreen.tsx";
 import { ReadyScreen } from "./ReadyScreen.tsx";
@@ -17,6 +19,25 @@ const Guest = () => {
   const api = useClient<GuestController>();
   const [state, setState] = useState<GuestState>();
   const [linkError, setLinkError] = useState(false);
+  const [justJoined, setJustJoined] = useState(false);
+
+  const refresh = () => {
+    api
+      .getState()
+      .then(setState)
+      .catch(() => undefined);
+  };
+  const shots = useShotQueue((event) => {
+    if (event.type === "stored") {
+      setState((prev) =>
+        prev?.guest
+          ? { ...prev, guest: { ...prev.guest, roll: event.roll } }
+          : prev,
+      );
+    }
+    // Roll full or session over: the server knows best, ask it.
+    if (event.type === "refused") refresh();
+  });
 
   useEffect(() => {
     const run = async () => {
@@ -77,10 +98,46 @@ const Guest = () => {
   }
 
   if (!state.guest?.firstName) {
-    return <FirstUseScreen onDone={setState} />;
+    return (
+      <FirstUseScreen
+        onDone={(next) => {
+          setJustJoined(true);
+          setState(next);
+        }}
+      />
+    );
   }
 
-  return <ReadyScreen state={state} onChange={setState} />;
+  // Shots taken but not yet counted by the server still come off the roll.
+  const roll = state.guest.roll;
+  const remaining = Math.max(0, roll.remaining - shots.pending);
+
+  if (state.event.phase === "open" && remaining > 0) {
+    return (
+      <CameraScreen
+        remaining={remaining}
+        size={roll.size}
+        pending={shots.pending}
+        autoStart={justJoined}
+        onShot={(shot) =>
+          shots.add({
+            clientId: crypto.randomUUID(),
+            shotNumber: roll.used + shots.pending + 1,
+            ...shot,
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <ReadyScreen
+      state={state}
+      remaining={remaining}
+      pending={shots.pending}
+      onChange={setState}
+    />
+  );
 };
 
 export default Guest;
