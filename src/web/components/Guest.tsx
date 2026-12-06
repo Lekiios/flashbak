@@ -80,7 +80,7 @@ const Guest = () => {
     return <FirstUseScreen onDone={setState} />;
   }
 
-  return <ReadyScreen state={state} />;
+  return <ReadyScreen state={state} onChange={setState} />;
 };
 
 export default Guest;

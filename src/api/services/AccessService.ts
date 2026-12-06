@@ -1,7 +1,11 @@
 import { $env, $inject, z } from "alepha";
 import { $repository } from "alepha/orm";
 import { $rateLimit } from "alepha/rate-limit";
-import { ForbiddenError, TooManyRequestsError } from "alepha/server";
+import {
+  ConflictError,
+  ForbiddenError,
+  TooManyRequestsError,
+} from "alepha/server";
 import { $cookie } from "alepha/server/cookies";
 
 import { type DeviceRow, deviceEntity } from "../entities/deviceEntity.ts";
@@ -115,14 +119,51 @@ export class AccessService {
     return id;
   }
 
+  /**
+   * Sets the name that credits the device's photos (F10). It lives on the
+   * device, so a change shows on every photo it took. Allowed until the
+   * reveal; after it the album is what everyone has seen.
+   */
   async updateProfile(
     device: DeviceRow,
     firstName: string,
     email?: string,
   ): Promise<DeviceRow> {
+    const name = firstName.trim().replace(/\s+/g, " ");
+    if (name !== device.firstName) {
+      const event = await this.events.get();
+      if (device.firstName && this.events.phase(event) === "revealed") {
+        throw new ForbiddenError("Names can no longer change after the reveal");
+      }
+      await this.checkNameFree(device.id, name);
+    }
     return await this.devices.updateById(device.id, {
-      firstName: firstName.trim(),
+      firstName: name,
       email: email?.trim() || undefined,
     });
+  }
+
+  /**
+   * Two guests may not share a credit: the second Léa is asked for an
+   * initial ("Léa M."). Case and accents are ignored, so "lea" is Léa too.
+   */
+  protected async checkNameFree(deviceId: string, name: string) {
+    const key = this.nameKey(name);
+    const others = await this.devices.findMany({
+      where: { firstName: { isNotNull: true }, id: { ne: deviceId } },
+    });
+    if (others.some((other) => this.nameKey(other.firstName ?? "") === key)) {
+      throw new ConflictError("This first name is already taken");
+    }
+  }
+
+  /** "Léa", "lea" and " LÉA " are the same name; so are "Léa M." and "Léa M". */
+  protected nameKey(name: string): string {
+    return name
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLocaleLowerCase("fr")
+      .replace(/[\s.]+/g, " ")
+      .trim();
   }
 }

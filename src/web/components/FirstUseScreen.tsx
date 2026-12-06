@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
+import { profileError } from "../profileError.ts";
 import { Shell } from "./Shell.tsx";
 
 /** First use only (F1, F10, Privacy): a first name, an optional email, the notice. */
@@ -26,8 +27,8 @@ export const FirstUseScreen = (props: {
           body: { firstName: firstName.trim(), email: email.trim() },
         }),
       );
-    } catch {
-      setMessage("Vérifie ton email, ou laisse-le vide.");
+    } catch (error) {
+      setMessage(profileError(error, firstName));
     } finally {
       setBusy(false);
     }
