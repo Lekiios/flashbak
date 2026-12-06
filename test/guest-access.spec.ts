@@ -161,6 +161,7 @@ describe("first use (Q9)", () => {
     expect(res.data.guest).toEqual({
       firstName: "Léa",
       roll: { size: 15, used: 0, remaining: 15 },
+      partyPhotos: 0,
     });
 
     // Remembered on the device.

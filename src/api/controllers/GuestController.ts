@@ -35,6 +35,7 @@ export class GuestController {
               firstName: current.device.firstName,
               email: current.device.email,
               roll: await this.rolls.roll(current.device, event),
+              partyPhotos: await this.rolls.partyTotal(),
             }
           : undefined,
     };

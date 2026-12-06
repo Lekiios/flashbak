@@ -18,6 +18,8 @@ export const CameraScreen = (props: {
   remaining: number;
   size: number;
   pending: number;
+  /** Photos the whole party has taken (F6). */
+  partyPhotos: number;
   /** Just came from the first-use screen, which already explained the prompt. */
   autoStart: boolean;
   onShot: (shot: Encoded & { capturedAt: string }) => void;
@@ -82,9 +84,15 @@ export const CameraScreen = (props: {
     // Exactly one screen high: nothing scrolls, the viewfinder takes what is left.
     <main className="relative flex h-dvh flex-col overflow-hidden bg-stone-900 text-stone-100 select-none">
       <header className="flex shrink-0 items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <span className="text-sm font-black tracking-[0.3em] text-amber-400">
-          FLASHBAK
-        </span>
+        <div className="flex flex-col">
+          <span className="text-sm font-black tracking-[0.3em] text-amber-400">
+            FLASHBAK
+          </span>
+          <span className="text-xs text-stone-400" aria-live="polite">
+            🎞️ {props.partyPhotos} photo{props.partyPhotos > 1 ? "s" : ""} ce
+            soir
+          </span>
+        </div>
         <Counter remaining={props.remaining} size={props.size} />
       </header>
 
