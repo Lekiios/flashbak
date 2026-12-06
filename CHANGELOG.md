@@ -31,6 +31,7 @@ All notable changes to Flashbak are recorded here. The format follows
 ### Fixed
 
 - The camera screen fits the phone's screen and no longer scrolls: the viewfinder takes the height left by the counter, shutter and wheel.
+- The camera opens the phone's main rear lens, not the ultra-wide or telephoto some phones give by default; the choice is remembered on the phone.
 
 ### Removed
 
