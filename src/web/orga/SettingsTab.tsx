@@ -1,8 +1,9 @@
-import { useClient } from "alepha/react";
+import { DateTimeProvider } from "alepha/datetime";
+import { useClient, useInject } from "alepha/react";
 import { type FormEvent, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
-import { fromLocalInput, toLocalInput, when } from "./time.ts";
+import { fromLocalInput, openNowPatch, toLocalInput, when } from "./time.ts";
 import type { EventView } from "./types.ts";
 
 const field =
@@ -12,8 +13,11 @@ const field =
 export const SettingsTab = (props: {
   event: EventView;
   onChange: (event: EventView) => void;
+  /** After a reset: the guests and photos lists are empty again. */
+  onReset: () => Promise<void>;
 }) => {
   const api = useClient<AdminController>();
+  const clock = useInject(DateTimeProvider);
   const e = props.event;
   const [name, setName] = useState(e.name);
   const [password, setPassword] = useState("");
@@ -56,7 +60,34 @@ export const SettingsTab = (props: {
     });
   };
 
-  const now = () => new Date().toISOString();
+  const now = () => clock.nowISOString();
+
+  const open = () => {
+    const patch = openNowPatch(e, clock.nowMillis());
+    if (
+      "revealAt" in patch &&
+      !confirm("L'album était révélé : il redevient caché. Ouvrir la session ?")
+    )
+      return;
+    void save(patch);
+  };
+
+  const reset = async () => {
+    const typed = prompt(
+      "Tout effacer : toutes les photos et tous les invités. Les réglages restent. Impossible à annuler.\n\nTape RESET pour confirmer.",
+    );
+    if (typed?.trim() !== "RESET") return;
+    setMessage("");
+    try {
+      const done = await api.reset({ headers: {}, body: { confirm: "RESET" } });
+      await props.onReset();
+      setMessage(
+        `Remis à zéro : ${done.photos} photo(s) et ${done.guests} invité(s) effacés.`,
+      );
+    } catch {
+      setMessage("Pas remis à zéro : vérifie le réseau et réessaie.");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -66,7 +97,7 @@ export const SettingsTab = (props: {
         </h2>
         <button
           type="button"
-          onClick={() => void save({ sessionStartsAt: now() })}
+          onClick={open}
           className="rounded-lg bg-stone-800 py-3"
         >
           ▶︎ Ouvrir la session maintenant
@@ -182,6 +213,24 @@ export const SettingsTab = (props: {
         </button>
         {message && <p className="text-center text-sm">{message}</p>}
       </form>
+
+      <section className="space-y-2 rounded-lg border border-red-900 p-4">
+        <h2 className="text-sm font-bold text-red-400 uppercase">
+          Remettre à zéro
+        </h2>
+        <p className="text-sm text-stone-400">
+          Efface toutes les photos et oublie tous les invités ({e.photos}{" "}
+          photo(s) aujourd'hui). Les réglages restent. Les invités rouvrent le
+          lien d'invitation pour une nouvelle pellicule.
+        </p>
+        <button
+          type="button"
+          onClick={() => void reset()}
+          className="w-full rounded-lg bg-red-900 py-3 font-bold text-red-100"
+        >
+          Tout effacer…
+        </button>
+      </section>
     </div>
   );
 };

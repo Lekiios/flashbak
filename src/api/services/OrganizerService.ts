@@ -121,4 +121,18 @@ export class OrganizerService {
   async remove(id: string): Promise<void> {
     await this.rolls.remove(await this.photo(id));
   }
+
+  /**
+   * Starts over: every photo (row and both files) and every guest are gone,
+   * the settings stay. Guests open the invitation link again for a new roll.
+   * The reset time is recorded first, so a shot still waiting on a phone is
+   * refused for good instead of landing in the new run.
+   */
+  async reset(): Promise<{ photos: number; guests: number }> {
+    await this.events.markReset();
+    const photos = await this.photos.findMany({});
+    for (const photo of photos) await this.rolls.remove(photo);
+    const devices = await this.devices.deleteMany({ id: { isNotNull: true } });
+    return { photos: photos.length, guests: devices.length };
+  }
 }

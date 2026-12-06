@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `reset_at` integer;
