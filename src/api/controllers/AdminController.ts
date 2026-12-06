@@ -259,6 +259,22 @@ export class AdminController {
     },
   });
 
+  reset = $action({
+    method: "POST",
+    path: "/admin/reset",
+    description:
+      "Deletes every photo and forgets every guest; the settings stay. Asks for the word RESET.",
+    schema: {
+      headers: this.tokenHeader,
+      body: z.object({ confirm: z.literal("RESET") }),
+      response: z.object({ photos: z.integer(), guests: z.integer() }),
+    },
+    handler: async ({ headers }) => {
+      await this.check(headers);
+      return await this.organizer.reset();
+    },
+  });
+
   photoImage = $action({
     method: "GET",
     path: "/admin/photos/:id/:size",

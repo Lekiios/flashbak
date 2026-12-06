@@ -29,3 +29,19 @@ export const when = (iso?: string) =>
         minute: "2-digit",
       })
     : "—";
+
+/**
+ * "Open now": starts the session now and clears an end or a reveal already
+ * passed, which would otherwise keep it closed. A time still to come stays.
+ */
+export const openNowPatch = (
+  event: { sessionEndsAt?: string; revealAt?: string },
+  now: number,
+) => {
+  const passed = (iso?: string) => iso !== undefined && Date.parse(iso) <= now;
+  return {
+    sessionStartsAt: new Date(now).toISOString(),
+    ...(passed(event.sessionEndsAt) ? { sessionEndsAt: null } : {}),
+    ...(passed(event.revealAt) ? { revealAt: null } : {}),
+  };
+};

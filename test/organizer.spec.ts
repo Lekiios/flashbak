@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AdminController } from "../src/api/controllers/AdminController.ts";
 import { GuestController } from "../src/api/controllers/GuestController.ts";
 import type { EventSettings } from "../src/api/services/EventService.ts";
+import { openNowPatch } from "../src/web/orga/time.ts";
 
 const ADMIN_TOKEN = "admin-token-for-tests-0123456789";
 const HOUR = 3_600_000;
@@ -292,5 +293,115 @@ describe("moderation (Q22)", () => {
         }),
       ),
     ).toBe(401);
+  });
+});
+
+describe("reset", () => {
+  it("deletes every photo and guest, keeps the settings, and starts a new run", async () => {
+    const t = await setup();
+    await t.settings({ name: "Les 30 ans", defaultRollSize: 4 });
+    const phone = await t.join("Léa");
+    await t.join("Max");
+    await t.shoot(phone);
+    await t.shoot(phone);
+    const [old] = await t.photos();
+
+    // A typo in the confirmation word changes nothing.
+    await expect(
+      t.admin.reset.fetch({
+        headers: token,
+        body: { confirm: "reset" as "RESET" },
+      }),
+    ).rejects.toThrow(/RESET|invalid|expected/i);
+    expect(await t.photos()).toHaveLength(2);
+
+    const res = await t.admin.reset.fetch({
+      headers: token,
+      body: { confirm: "RESET" },
+    });
+    expect(res.data).toEqual({ photos: 2, guests: 2 });
+    expect(await t.photos()).toEqual([]);
+    expect(await t.guests()).toEqual([]);
+    expect(
+      await statusOf(
+        t.admin.photoImage.fetch({
+          headers: token,
+          params: { id: old.id, size: "full" },
+        }),
+      ),
+    ).toBe(404);
+
+    const event = (await t.admin.getEvent.fetch({ headers: token })).data;
+    expect([event.name, event.defaultRollSize, event.hasPassword]).toEqual([
+      "Les 30 ans",
+      4,
+      true,
+    ]);
+
+    // The old phone is forgotten: the invitation link brings it back with a
+    // fresh roll, and the name Léa is free again.
+    expect((await t.state(phone)).access).toBe("locked");
+    phone.keep(
+      (
+        await t.guest.unlock.fetch({
+          body: { password: "soiree-2027" },
+          headers: phone.headers(),
+        })
+      ).raw,
+    );
+    await t.guest.updateProfile.fetch({
+      body: { firstName: "Léa" },
+      headers: phone.headers(),
+    });
+    expect((await t.state(phone)).guest?.roll).toEqual({
+      size: 4,
+      used: 0,
+      remaining: 4,
+    });
+
+    // A shot still waiting from before the reset is refused for good.
+    expect(await statusOf(t.shoot(phone, at(-60_000)))).toBe(410);
+    expect(await statusOf(t.shoot(phone, at(1_000)))).toBe(200);
+  });
+
+  it("is for the organizer only", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    expect(
+      await statusOf(
+        t.admin.reset.fetch({
+          headers: phone.headers(),
+          body: { confirm: "RESET" },
+        }),
+      ),
+    ).toBe(401);
+  });
+});
+
+describe("open now", () => {
+  it("clears an end or a reveal already passed, and keeps one still to come", () => {
+    const now = Date.parse("2027-01-01T20:00:00.000Z");
+    expect(
+      openNowPatch(
+        {
+          sessionEndsAt: "2027-01-01T19:00:00.000Z",
+          revealAt: "2027-01-01T19:30:00.000Z",
+        },
+        now,
+      ),
+    ).toEqual({
+      sessionStartsAt: "2027-01-01T20:00:00.000Z",
+      sessionEndsAt: null,
+      revealAt: null,
+    });
+    expect(
+      openNowPatch(
+        {
+          sessionEndsAt: "2027-01-02T02:00:00.000Z",
+          revealAt: "2027-01-02T10:00:00.000Z",
+        },
+        now,
+      ),
+    ).toEqual({ sessionStartsAt: "2027-01-01T20:00:00.000Z" });
   });
 });

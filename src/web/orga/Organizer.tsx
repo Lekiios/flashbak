@@ -117,7 +117,7 @@ const Organizer = () => {
         {tab === "guests" && <GuestsTab guests={guests} onChange={setGuests} />}
         {tab === "photos" && <PhotosTab photos={photos} onChange={load} />}
         {tab === "settings" && event && (
-          <SettingsTab event={event} onChange={setEvent} />
+          <SettingsTab event={event} onChange={setEvent} onReset={load} />
         )}
       </div>
     </main>
