@@ -188,8 +188,13 @@ describe("roll (Q12, F3, D-009)", () => {
     ).toBe(200);
 
     // More than a day after the reveal: too late.
-    await t.settings({ revealAt: at(-25 * HOUR) });
-    expect(await statusOf(t.shoot(phone, { capturedAt: at(-2 * HOUR) }))).toBe(
+    // (The whole party moved back a day, so the times still follow each other.)
+    await t.settings({
+      sessionStartsAt: at(-28 * HOUR),
+      sessionEndsAt: at(-26 * HOUR),
+      revealAt: at(-25 * HOUR),
+    });
+    expect(await statusOf(t.shoot(phone, { capturedAt: at(-27 * HOUR) }))).toBe(
       403,
     );
   });

@@ -2,6 +2,7 @@ import { $inject } from "alepha";
 import { CryptoProvider } from "alepha/crypto";
 import { DateTimeProvider } from "alepha/datetime";
 import { $repository } from "alepha/orm";
+import { BadRequestError } from "alepha/server";
 
 import {
   EVENT_ID,
@@ -55,15 +56,40 @@ export class EventService {
     ] as const) {
       if (rest[key] !== undefined) times[key] = rest[key];
     }
+    this.checkOrder({ ...(await this.get()), ...(times as Partial<EventRow>) });
     if (password !== undefined) {
       // Changing the password keeps every device already in (D-006): devices
       // are identified by their cookie, never by the password they used.
       patch.passwordHash = await this.crypto.hashPassword(password);
+      patch.password = password;
     }
     return await this.events.updateById(EVENT_ID, {
       ...patch,
       ...(times as Partial<EventRow>),
     });
+  }
+
+  /**
+   * Times that are set must follow each other: start, then end, then reveal.
+   * A reveal at the very end of the session is fine ("reveal now" ends it).
+   */
+  protected checkOrder(event: Partial<EventRow>) {
+    const at = (value?: string | null) =>
+      value ? Date.parse(value) : undefined;
+    const start = at(event.sessionStartsAt);
+    const end = at(event.sessionEndsAt);
+    const reveal = at(event.revealAt);
+    const before = (a?: number, b?: number, strict = false) =>
+      a === undefined || b === undefined || (strict ? a < b : a <= b);
+    if (
+      !before(start, end, true) ||
+      !before(end, reveal) ||
+      !before(start, reveal)
+    ) {
+      throw new BadRequestError(
+        "Times must follow each other: start, then end, then reveal",
+      );
+    }
   }
 
   /** Records a reset (see eventEntity.resetAt): settings stay as they are. */
