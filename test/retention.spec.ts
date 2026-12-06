@@ -128,7 +128,7 @@ describe("retention (Q29)", () => {
     await t.shoot(lea);
     await t.admin.updateEvent.fetch({
       headers: token,
-      body: { revealAt: at(-1_000), retentionDays: 2 },
+      body: { name: "Les 30 ans", revealAt: at(-1_000), retentionDays: 2 },
     });
     await t.zips.ready();
     expect(await t.zipFiles()).toHaveLength(1);
@@ -152,7 +152,8 @@ describe("retention (Q29)", () => {
     expect(await t.zipFiles()).toEqual([]);
     const after = await t.event();
     expect(after.purgedAt).toBeDefined();
-    expect(after.name).toBe("Flashbak"); // the settings stay
+    // Unlike "Tout effacer", the settings stay: the same link still opens.
+    expect(after).toMatchObject({ name: "Les 30 ans", hasPassword: true });
 
     // The same link still opens: an empty album that says why.
     const back = new Phone();

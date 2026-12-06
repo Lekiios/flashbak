@@ -343,9 +343,15 @@ describe("moderation (Q22)", () => {
 });
 
 describe("reset", () => {
-  it("deletes every photo and guest, keeps the settings, and starts a new run", async () => {
+  it("deletes every photo and guest, puts every setting back, and starts a new run", async () => {
     const t = await setup();
-    await t.settings({ name: "Les 30 ans", defaultRollSize: 4 });
+    await t.settings({
+      name: "Les 30 ans",
+      defaultRollSize: 4,
+      sessionEndsAt: at(5 * 3_600_000),
+      revealAt: at(10 * 3_600_000),
+      retentionDays: 7,
+    });
     const phone = await t.join("Léa");
     await t.join("Max");
     await t.shoot(phone);
@@ -365,7 +371,7 @@ describe("reset", () => {
       headers: token,
       body: { confirm: "RESET" },
     });
-    expect(res.data).toEqual({ photos: 2, guests: 2 });
+    expect(res.data).toMatchObject({ photos: 2, guests: 2 });
     expect(await t.photos()).toEqual([]);
     expect(await t.guests()).toEqual([]);
     expect(
@@ -378,19 +384,33 @@ describe("reset", () => {
     ).toBe(404);
 
     const event = (await t.admin.getEvent.fetch({ headers: token })).data;
-    expect([event.name, event.defaultRollSize, event.hasPassword]).toEqual([
-      "Les 30 ans",
-      4,
-      true,
-    ]);
+    expect(res.data.event).toEqual(event);
+    expect(event).toMatchObject({
+      name: "Flashbak",
+      defaultRollSize: 15,
+      retentionDays: 30,
+      hasPassword: false,
+    });
+    expect(event.password).toBeUndefined();
+    expect(event.sessionStartsAt).toBeUndefined();
+    expect(event.sessionEndsAt).toBeUndefined();
+    expect(event.revealAt).toBeUndefined();
 
-    // The old phone is forgotten: the invitation link brings it back with a
-    // fresh roll, and the name Léa is free again.
+    // The old link no longer opens anything: no password, nobody gets in.
+    expect(
+      await statusOf(
+        t.guest.unlock.fetch({ body: { password: "soiree-2027" } }),
+      ),
+    ).toBe(403);
+
+    // The old phone is forgotten: a new password and invitation link bring
+    // it back with a fresh roll, and the name Léa is free again.
     expect((await t.state(phone)).access).toBe("locked");
+    await t.settings({ password: "fete-2028" });
     phone.keep(
       (
         await t.guest.unlock.fetch({
-          body: { password: "soiree-2027" },
+          body: { password: "fete-2028" },
           headers: phone.headers(),
         })
       ).raw,
@@ -400,9 +420,9 @@ describe("reset", () => {
       headers: phone.headers(),
     });
     expect((await t.state(phone)).guest?.roll).toEqual({
-      size: 4,
+      size: 15,
       used: 0,
-      remaining: 4,
+      remaining: 15,
     });
 
     // A shot still waiting from before the reset is refused for good.

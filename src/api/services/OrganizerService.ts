@@ -125,12 +125,12 @@ export class OrganizerService {
   }
 
   /**
-   * Starts over: every photo (row and both files) and every guest are gone,
-   * the settings stay. Guests open the invitation link again for a new roll.
-   * The reset time is recorded first, so a shot still waiting on a phone is
-   * refused for good instead of landing in the new run.
+   * Every photo (row and both files) and every guest are gone, the settings
+   * stay: what the retention does once the album is over. The reset time is
+   * recorded first, so a shot still waiting on a phone is refused for good
+   * instead of landing in a new run.
    */
-  async reset(): Promise<{ photos: number; guests: number }> {
+  async wipe(): Promise<{ photos: number; guests: number }> {
     await this.events.markReset();
     const photos = await this.photos.findMany({});
     for (const photo of photos) await this.rolls.remove(photo);
@@ -138,5 +138,16 @@ export class OrganizerService {
     // The zip is a copy of the album: it goes with it.
     await this.zips.clear();
     return { photos: photos.length, guests: devices.length };
+  }
+
+  /**
+   * Starts over from scratch ("Tout effacer"): the wipe, then every setting
+   * back to its default (name, password, times...). The old invitation links
+   * stop working until the organizer sets a new password.
+   */
+  async reset(): Promise<{ photos: number; guests: number }> {
+    const done = await this.wipe();
+    await this.events.restoreDefaults();
+    return done;
   }
 }
