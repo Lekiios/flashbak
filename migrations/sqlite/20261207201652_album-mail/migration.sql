@@ -1,0 +1,1 @@
+ALTER TABLE `devices` ADD `album_mailed_at` integer;

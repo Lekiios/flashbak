@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "55b06003-7fe8-4524-af9a-b53854eba25b",
+  "prevIds": ["d42d3548-78b4-49e6-bc26-62df2a1fde3b"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "devices", "album_mailed_at"],
+      "writes": [
+        "s|col|public.devices.album_mailed_at",
+        "n|col|public.devices.album_mailed_at",
+        "e|col|public.devices.album_mailed_at"
+      ],
+      "reads": ["n|tbl|public.devices", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "album_mailed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
