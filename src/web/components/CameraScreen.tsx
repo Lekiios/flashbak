@@ -1,13 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 
-import { encode, type Encoded, grabFrame } from "../camera/capture.ts";
+import {
+  brightness,
+  encode,
+  type Encoded,
+  exposureReady,
+  grabFrame,
+} from "../camera/capture.ts";
 import { buzz, CameraSounds } from "../camera/sounds.ts";
 import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
 import { Shell } from "./Shell.tsx";
 import { WindWheel } from "./WindWheel.tsx";
 
-/** How long the phone's light stays on before the frame, so exposure adapts. */
-const TORCH_LEAD_MS = 250;
+/**
+ * With the phone's light on, the camera needs a moment to adapt from the dark
+ * room to the lit scene (Q33): the frame waits until the viewfinder has
+ * brightened and stopped changing (`exposureReady`). The light comes on as
+ * the finger touches the shutter, so most of the wait happens during the
+ * press.
+ */
+const STEP_MS = 60;
+/**
+ * A touch that never becomes a shot (the system took the touch away): the
+ * light goes off again. Long enough for a guest who holds the shutter.
+ */
+const TORCH_IDLE_MS = 10_000;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const settleExposure = async (
+  video: HTMLVideoElement,
+  lit: { at: number; baseline: number },
+) => {
+  let previous = brightness(video);
+  for (;;) {
+    const elapsedMs = performance.now() - lit.at;
+    const current = brightness(video);
+    if (exposureReady({ baseline: lit.baseline, previous, current, elapsedMs }))
+      return;
+    previous = current;
+    await wait(STEP_MS);
+  }
+};
 
 /**
  * The disposable camera (F2, F4): viewfinder, big shutter, shot counter,
@@ -48,6 +82,33 @@ export const CameraScreen = (props: {
     });
   }, [props.autoStart, start]);
 
+  /** When the light came on, and how bright the picture was before it. */
+  const light = useRef<Promise<{ at: number; baseline: number }>>(undefined);
+  const lightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lightUp = async (video: HTMLVideoElement) => {
+    const baseline = brightness(video);
+    await camera.setTorch(true);
+    return { at: performance.now(), baseline };
+  };
+
+  /** The finger touches the shutter: light up now, the shot follows on release. */
+  const prime = () => {
+    if (!flashOn || !camera.torch || light.current) return;
+    const video = camera.videoRef.current;
+    if (!video || !wound || busy || camera.status !== "live") return;
+    light.current = lightUp(video);
+    clearTimeout(lightTimer.current);
+    lightTimer.current = setTimeout(release, TORCH_IDLE_MS);
+  };
+
+  /** The press ended without a shot: light off. */
+  const release = () => {
+    clearTimeout(lightTimer.current);
+    if (!light.current) return;
+    light.current = undefined;
+    void camera.setTorch(false);
+  };
+
   const shoot = async () => {
     const video = camera.videoRef.current;
     if (!video || !wound || busy || camera.status !== "live") return;
@@ -57,8 +118,11 @@ export const CameraScreen = (props: {
     try {
       const useTorch = flashOn && camera.torch;
       if (useTorch) {
-        await camera.setTorch(true);
-        await new Promise((resolve) => setTimeout(resolve, TORCH_LEAD_MS));
+        // Already on since the finger touched the shutter, most often.
+        const lit = light.current ?? lightUp(video);
+        light.current = undefined;
+        clearTimeout(lightTimer.current);
+        await settleExposure(video, await lit);
       }
       const capturedAt = new Date().toISOString();
       const frame = grabFrame(video);
@@ -174,12 +238,28 @@ export const CameraScreen = (props: {
         >
           ⚡
         </button>
+        {/*
+          The shot fires when the finger lifts, not on "click": Android drops
+          the click after a long press or a slight slide, which left the light
+          on with no photo. The button keeps the finger (pointer capture), and
+          neither scrolling nor the long-press menu can take it away. A
+          keyboard press still goes through click (detail 0).
+        */}
         <button
           type="button"
-          onClick={() => void shoot()}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            prime();
+          }}
+          onPointerUp={() => void shoot()}
+          onPointerCancel={release}
+          onClick={(e) => {
+            if (e.detail === 0) void shoot();
+          }}
+          onContextMenu={(e) => e.preventDefault()}
           disabled={!ready}
           aria-label="Prendre la photo"
-          className="h-20 w-20 rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition active:scale-90 disabled:bg-stone-600 disabled:ring-0"
+          className="h-20 w-20 touch-none rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition [-webkit-touch-callout:none] active:scale-90 disabled:bg-stone-600 disabled:ring-0"
         />
         <WindWheel
           wound={wound}
