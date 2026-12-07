@@ -67,6 +67,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Révéler maintenant" works from a stopped session too, and ends the session itself when its end is still to come; it waits only for a start still to come or a first photo.
 - A shot sent while the session is not open (start cleared or moved later during the party) gets a 425 "try later" instead of a 403: the phone keeps it and it lands once the session opens again, instead of being dropped.
 - An album deleted by the retention stays deleted when the retention is lengthened afterwards (it used to show as an empty, undeleted album).
+- Flash in the dark (Q33): the phone's light comes on as the finger touches the shutter, and the shot waits until the picture has clearly brightened from before the light and stopped changing (at most 1.2 s after the light came on, mostly during the press; no wait in a bright room) instead of a fixed 250 ms. A photo that still comes out dark is brightened with a gamma curve (shadows lifted, highlights kept, capped), except a nearly black frame, which stays dark instead of turning into a grey fog of noise. Phones with no light for web pages, like iPhones, get the brightening too. The shot fires when the finger lifts instead of on a "click", which Android dropped after a long press or a slight slide, leaving the light on with no photo.
 
 ### Removed
 
