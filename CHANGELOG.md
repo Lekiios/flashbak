@@ -52,6 +52,11 @@ All notable changes to Flashbak are recorded here. The format follows
 - Reveal emails (Q28): once the album is revealed, every guest who left an email gets the album link (the invitation link, so it opens on any device) and the date it will be deleted. A job looks every 5 minutes; a guest is claimed before the send, so nobody is mailed twice, and a failed send is tried again on the next run. Blocked guests get nothing. Sent through Gmail SMTP when `EMAIL_HOST` is set (written to files in development); the link uses `PUBLIC_URL`, which production must set.
 - `yarn dev:phone`: the dev server reachable from a phone on the Wi-Fi over HTTPS, so camera changes can be tried on a phone without deploying. It prints QR codes in the terminal, one for the guest page and one that opens the organizer console logged in with the local token, drawn by our own small encoder (`src/web/qr.ts`, no dependency, reusable for the party's cards). A local certificate authority is created once with openssl in `.dev-cert/`; see "Testing on a phone without deploying" in the README.
 
+### Changed
+
+- Alepha 1.0.0 (from 0.41). `.alepha/lore.json` names the Lore instance
+  (`https://lore.alepha.app`): the 1.0 `lore` CLI has no default one.
+
 ### Fixed
 
 - Organizer buttons follow the party's state: "Ouvrir" is off while the session is open, "Terminer" works only while it is open, "Révéler" is off before the session and once revealed. Revealing during the session ends it at the same moment.

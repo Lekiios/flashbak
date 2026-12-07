@@ -14,7 +14,7 @@
     "backup:purge": "bash scripts/purge-backup.sh"
   },
   "dependencies": {
-    "alepha": "^0.41.0",
+    "alepha": "^1.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

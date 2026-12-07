@@ -819,9 +819,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"alepha@npm:^0.41.0":
-  version: 0.41.0
-  resolution: "alepha@npm:0.41.0"
+"alepha@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "alepha@npm:1.0.0"
   dependencies:
     "@redis/client": "npm:^6.4.0"
     "@vitejs/plugin-react": "npm:^6.3.0"
@@ -861,7 +861,7 @@ __metadata:
       optional: true
   bin:
     alepha: ./dist/bin/index.js
-  checksum: 10c0/ebd30bdc63fb7862f00fecc621687f1170b703b3ab535f530f0296eb11678ba65c5be69771b1efa032b5a4fbd1039a47d2a872f77d2cb94b46699082de2869f3
+  checksum: 10c0/91a2f20065da578d5435fbe300268435205f992709ea099f687886d57adb99ac3603590d2a13991580e0f91857dc16cb15c030a8b0d95d173bf6ef331b161783
   languageName: node
   linkType: hard
 
@@ -1133,7 +1133,7 @@ __metadata:
     "@tailwindcss/vite": "npm:^4.3.5"
     "@types/node": "npm:^26"
     "@types/react": "npm:^19.3.3"
-    alepha: "npm:^0.41.0"
+    alepha: "npm:^1.0.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     tailwindcss: "npm:^4.3.5"
