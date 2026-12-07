@@ -49,6 +49,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - The organizer's reset also deletes the zip.
 - The retention purge (Q29) deletes photos, guests and the zip but keeps the settings, so the old link still opens the "album deleted" page; only "Tout effacer" resets the settings.
 - Load test (Q31): `node scripts/load-test.mjs --url <site>` sends N guests' rolls at once, checks nothing is lost or stored twice, then opens every album and downloads the zip in parallel; it runs "Tout effacer" and puts the settings back at the end (`--keep`, `--restore`). `scripts/pi-watch.sh` samples the app's memory, CPU and load on the Pi meanwhile.
+- `yarn dev:phone`: the dev server reachable from a phone on the Wi-Fi over HTTPS, so camera changes can be tried on a phone without deploying. It prints QR codes in the terminal, one for the guest page and one that opens the organizer console logged in with the local token, drawn by our own small encoder (`src/web/qr.ts`, no dependency, reusable for the party's cards). A local certificate authority is created once with openssl in `.dev-cert/`; see "Testing on a phone without deploying" in the README.
 
 ### Fixed
 
