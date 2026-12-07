@@ -13,6 +13,8 @@ export const deviceEntity = $entity({
     firstName: z.text({ maxLength: 40 }).optional(),
     /** Only used to send the album link after the reveal (F7). */
     email: z.email().optional(),
+    /** When the album link was mailed to `email`: once per guest (Q28). */
+    albumMailedAt: z.datetime().optional(),
     /** Overrides the event's roll size for this guest (F3, D-009). */
     rollSize: z.integer().optional(),
     isBirthday: db.default(z.boolean(), false),
