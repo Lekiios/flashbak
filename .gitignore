@@ -10,6 +10,9 @@ dist/
 *.tar.zst
 *.tar.gz
 
+# Local HTTPS authority for yarn dev:phone (its private key stays here)
+.dev-cert/
+
 # Environment files
 .env
 .env.*

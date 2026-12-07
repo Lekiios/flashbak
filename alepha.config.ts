@@ -19,6 +19,7 @@ export default defineConfig({
       secrets: {
         keys: [
           "ADMIN_TOKEN",
+          "PUBLIC_URL",
           "EMAIL_HOST",
           "EMAIL_PORT",
           "EMAIL_SECURE",

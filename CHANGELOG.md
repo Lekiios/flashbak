@@ -49,6 +49,13 @@ All notable changes to Flashbak are recorded here. The format follows
 - The organizer's reset also deletes the zip.
 - The retention purge (Q29) deletes photos, guests and the zip but keeps the settings, so the old link still opens the "album deleted" page; only "Tout effacer" resets the settings.
 - Load test (Q31): `node scripts/load-test.mjs --url <site>` sends N guests' rolls at once, checks nothing is lost or stored twice, then opens every album and downloads the zip in parallel; it runs "Tout effacer" and puts the settings back at the end (`--keep`, `--restore`). `scripts/pi-watch.sh` samples the app's memory, CPU and load on the Pi meanwhile.
+- Reveal emails (Q28): once the album is revealed, every guest who left an email gets the album link (the invitation link, so it opens on any device) and the date it will be deleted. A job looks every 5 minutes; a guest is claimed before the send, so nobody is mailed twice, and a failed send is tried again on the next run. Blocked guests get nothing. Sent through Gmail SMTP when `EMAIL_HOST` is set (written to files in development); the link uses `PUBLIC_URL`, which production must set.
+- `yarn dev:phone`: the dev server reachable from a phone on the Wi-Fi over HTTPS, so camera changes can be tried on a phone without deploying. It prints QR codes in the terminal, one for the guest page and one that opens the organizer console logged in with the local token, drawn by our own small encoder (`src/web/qr.ts`, no dependency, reusable for the party's cards). A local certificate authority is created once with openssl in `.dev-cert/`; see "Testing on a phone without deploying" in the README.
+
+### Changed
+
+- Alepha 1.0.0 (from 0.41). `.alepha/lore.json` names the Lore instance
+  (`https://lore.alepha.app`): the 1.0 `lore` CLI has no default one.
 
 ### Fixed
 
@@ -66,6 +73,7 @@ All notable changes to Flashbak are recorded here. The format follows
 - "Révéler maintenant" works from a stopped session too, and ends the session itself when its end is still to come; it waits only for a start still to come or a first photo.
 - A shot sent while the session is not open (start cleared or moved later during the party) gets a 425 "try later" instead of a 403: the phone keeps it and it lands once the session opens again, instead of being dropped.
 - An album deleted by the retention stays deleted when the retention is lengthened afterwards (it used to show as an empty, undeleted album).
+- Flash in the dark (Q33): the phone's light comes on as the finger touches the shutter, and the shot waits until the picture has clearly brightened from before the light and stopped changing (at most 1.2 s after the light came on, mostly during the press; no wait in a bright room) instead of a fixed 250 ms. A photo that still comes out dark is brightened with a gamma curve (shadows lifted, highlights kept, capped), except a nearly black frame, which stays dark instead of turning into a grey fog of noise. Phones with no light for web pages, like iPhones, get the brightening too. The shot fires when the finger lifts instead of on a "click", which Android dropped after a long press or a slight slide, leaving the light on with no photo.
 
 ### Removed
 
