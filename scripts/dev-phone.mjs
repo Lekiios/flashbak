@@ -3,6 +3,7 @@
 // (phones give the camera to HTTPS pages only).
 //
 //   yarn dev:phone            then open the printed https://<pc-ip>:5443/
+//   yarn dev:phone --built    the same, in front of the built app
 //
 // It starts `alepha dev` (on localhost:5173, unless one already runs) and
 // puts an HTTPS gateway in front of it on every LAN address. The
@@ -12,6 +13,13 @@
 // install that authority once (https://<pc-ip>:5443/__dev-ca.crt) and the
 // warnings go. It prints a QR code for the guest page and one that opens the
 // organizer console (with the local ADMIN_TOKEN from .env).
+//
+// --built runs `alepha build` and serves dist/ on localhost:5180 instead, as
+// in production: the only way to try the service worker (offline reopen,
+// Background Sync), which `alepha dev` never registers. It keeps its own
+// database and files in .alepha/built/ (the dev database cannot run
+// migrations), so the phone joins again there. The worker needs the
+// authority installed: a tapped-through warning gets no service worker.
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,13 +27,17 @@ import { request } from "node:http";
 import { createServer } from "node:https";
 import { connect } from "node:net";
 import { networkInterfaces } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { qrMatrix, qrTerminal } from "../src/web/qr.ts";
 
-const DEV_PORT = 5173;
+const BUILT = process.argv.includes("--built");
+/** Where the gateway forwards: alepha dev, or the built app on its own port. */
+const DEV_PORT = BUILT ? 5180 : 5173;
 const PORT = Number(process.env.PHONE_PORT ?? 5443);
 const DIR = ".dev-cert";
+/** The built app's own database and files, apart from the dev ones. */
+const BUILT_DATA = resolve(".alepha/built");
 
 /** The PC's Wi-Fi / Ethernet addresses, not Docker's bridges. */
 const lanAddresses = () =>
@@ -142,11 +154,38 @@ if (ips.length === 0)
   throw new Error("No Wi-Fi or Ethernet address: is the PC on the network?");
 const tls = certificates(ips);
 
+/** `alepha build`, then dist/ served as in production, on the dev port. */
+const startBuilt = () => {
+  const build = spawnSync("yarn", ["build"], { stdio: "inherit" });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+  mkdirSync(BUILT_DATA, { recursive: true });
+  return spawn(
+    "node",
+    [...(existsSync(".env") ? ["--env-file=.env"] : []), "dist/index.node.js"],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        SERVER_PORT: String(DEV_PORT),
+        DATABASE_URL: `sqlite://${join(BUILT_DATA, "flashbak.sqlite")}`,
+        DATA_DIR: BUILT_DATA,
+        STORAGE_PATH: BUILT_DATA,
+      },
+    },
+  );
+};
+
 let dev;
 if (await devRunning()) {
+  if (BUILT) {
+    console.error(
+      `Something already runs on localhost:${DEV_PORT}: another --built? Stop it first.`,
+    );
+    process.exit(1);
+  }
   console.log(`Using the dev server already on localhost:${DEV_PORT}.`);
 } else {
-  dev = spawn("yarn", ["dev"], { stdio: "inherit" });
+  dev = BUILT ? startBuilt() : spawn("yarn", ["dev"], { stdio: "inherit" });
   dev.on("exit", (code) => process.exit(code ?? 0));
 }
 
@@ -178,7 +217,7 @@ const gateway = createServer({ cert: tls.cert, key: tls.key }, (req, res) => {
   );
   upstream.on("error", () => {
     if (!res.headersSent) res.writeHead(502, { "content-type": "text/plain" });
-    res.end("The dev server is not answering yet: wait a second and reload.");
+    res.end("The server is not answering yet: wait a second and reload.");
   });
   req.pipe(upstream);
 });
@@ -256,7 +295,9 @@ gateway.listen(PORT, "0.0.0.0", async () => {
     "First visit: the phone warns about the certificate, tap Advanced → Proceed.",
   );
   console.log(
-    `Optional, no more warnings and background upload: install ${base}__dev-ca.crt once.\n`,
+    BUILT
+      ? `Built app: the service worker needs ${base}__dev-ca.crt installed once (no warning tapped through).\n`
+      : `Optional, no more warnings and background upload: install ${base}__dev-ca.crt once.\n`,
   );
 });
 
