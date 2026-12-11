@@ -5,7 +5,6 @@ import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { useShotQueue } from "../camera/useShotQueue.ts";
 import { recall, remember } from "../lastState.ts";
-import { registerServiceWorker } from "../serviceWorker.ts";
 import { AlbumScreen } from "./AlbumScreen.tsx";
 import { CameraScreen } from "./CameraScreen.tsx";
 import { FirstUseScreen } from "./FirstUseScreen.tsx";
@@ -44,8 +43,6 @@ const Guest = () => {
   useEffect(() => {
     if (state) remember(state);
   }, [state]);
-
-  useEffect(() => registerServiceWorker(), []);
 
   // "Photo n°3 au labo ✓" for a moment after the server confirms it (Q16).
   useEffect(() => {

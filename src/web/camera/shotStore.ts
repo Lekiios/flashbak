@@ -7,7 +7,7 @@ export interface ShotStore {
   delete(clientId: string): Promise<void>;
 }
 
-/** Shared with the service worker (public/sw.js): keep the names in step. */
+/** Shared with the service worker (public/sync-worker.js): keep the names in step. */
 export const DB_NAME = "flashbak";
 export const STORE = "shots";
 
