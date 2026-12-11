@@ -72,15 +72,24 @@ const Guest = () => {
   });
 
   // Every few seconds while the page is on screen: the party's photo count
-  // (F6), and the organizer's changes to the roll or the session (F9).
-  const isGuest = state?.access === "guest";
+  // (F6), and the organizer's changes to the roll, the session or the block
+  // (F9). A blocked phone keeps asking too, so an unblock shows without
+  // reopening the app; and coming back to the page asks at once.
+  const watched = state?.access === "guest" || state?.access === "blocked";
   useEffect(() => {
-    if (!isGuest) return;
+    if (!watched) return;
     const timer = setInterval(() => {
       if (!document.hidden) refresh();
     }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [isGuest]);
+    const onVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [watched]);
 
   useEffect(() => {
     const run = async () => {

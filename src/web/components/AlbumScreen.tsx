@@ -81,7 +81,7 @@ export const AlbumScreen = (props: {
 
   if (!album) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-stone-950 px-6 text-center text-stone-100">
+      <main className="fixed inset-0 flex flex-col items-center justify-center bg-stone-950 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center text-stone-100">
         {failed ? (
           <>
             <p className="text-stone-300">
@@ -107,8 +107,8 @@ export const AlbumScreen = (props: {
   const current = open === undefined ? undefined : shown[open];
 
   return (
-    <main className="min-h-dvh bg-stone-950 pb-10 text-stone-100">
-      <header className="sticky top-0 z-10 bg-stone-950/95 px-4 pt-5 pb-3 backdrop-blur">
+    <main className="min-h-dvh bg-stone-950 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-stone-100">
+      <header className="sticky top-0 z-10 bg-stone-950/95 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
         <p className="text-xs font-black tracking-widest text-amber-400">
           FLASHBAK · LA PELLICULE EST DÉVELOPPÉE
         </p>
