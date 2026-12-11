@@ -69,7 +69,7 @@ const ZipPage = () => {
   }, [album, guests]);
 
   return (
-    <Shell>
+    <Shell install={false}>
       <p className="text-xs font-black tracking-widest text-amber-400">
         FLASHBAK
       </p>

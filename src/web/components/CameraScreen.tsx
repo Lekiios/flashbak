@@ -9,6 +9,7 @@ import {
 } from "../camera/capture.ts";
 import { buzz, CameraSounds } from "../camera/sounds.ts";
 import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
+import { InstallButton } from "./InstallButton.tsx";
 import { Shell } from "./Shell.tsx";
 import { WindWheel } from "./WindWheel.tsx";
 
@@ -149,8 +150,10 @@ export const CameraScreen = (props: {
   const ready = live && wound && !busy;
 
   return (
-    // Exactly one screen high: nothing scrolls, the viewfinder takes what is left.
-    <main className="relative flex h-dvh flex-col overflow-hidden bg-stone-900 text-stone-100 select-none">
+    // Exactly one screen high: nothing scrolls, the viewfinder takes what is
+    // left. Pinned to the window, not 100dvh, which the installed app
+    // measures too tall after a reload.
+    <main className="fixed inset-0 flex flex-col overflow-hidden bg-stone-900 text-stone-100 select-none">
       <header className="flex shrink-0 items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex flex-col">
           <span className="text-sm font-black tracking-[0.3em] text-amber-400">
@@ -161,6 +164,7 @@ export const CameraScreen = (props: {
             soir
           </span>
         </div>
+        <InstallButton />
         <Counter remaining={props.remaining} size={props.size} />
       </header>
 
