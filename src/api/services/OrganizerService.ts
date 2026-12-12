@@ -55,6 +55,7 @@ export class OrganizerService {
       return {
         id: d.id,
         firstName: d.firstName,
+        email: d.email,
         isBirthday: d.isBirthday,
         blocked: d.blocked,
         rollSize: d.rollSize,
