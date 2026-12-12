@@ -64,17 +64,18 @@ export const WindWheel = (props: {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        className={`h-28 w-14 touch-none select-none rounded-xl border-2 ${
-          props.wound ? "border-stone-700" : "animate-pulse border-amber-400"
+        className={`h-[92px] w-14 touch-none rounded-lg border-2 select-none ${
+          props.wound ? "border-line" : "animate-pulse border-cerise"
         }`}
         style={{
+          // The ridges of a moulded thumb wheel, moving with the thumb.
           backgroundImage:
-            "repeating-linear-gradient(180deg, #1c1917 0 6px, #57534e 6px 9px, #292524 9px 14px)",
+            "repeating-linear-gradient(180deg, #0a0908 0 6px, #4a4138 6px 9px, var(--color-body) 9px 14px)",
           backgroundPositionY: `${offset}px`,
         }}
       />
       <span
-        className={`text-xs ${props.wound ? "text-stone-600" : "text-amber-300"}`}
+        className={`font-display text-xs font-bold tracking-[0.1em] uppercase ${props.wound ? "text-muted-night" : "text-cerise"}`}
       >
         {props.wound ? "Armé" : "Fais tourner ↕"}
       </span>

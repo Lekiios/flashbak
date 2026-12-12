@@ -2,6 +2,13 @@ import { defineConfig } from "alepha/cli/config";
 import { bay, infra } from "alepha/cli/infra";
 
 export default defineConfig({
+  build: {
+    preload: {
+      // The style guide page is registered under `alepha dev` only
+      // (src/web/index.ts): the production build has no chunk for it.
+      allowUnresolved: ["src/web/components/StyleGuide.tsx"],
+    },
+  },
   plugins: [
     infra({
       environments: {
