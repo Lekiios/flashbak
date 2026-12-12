@@ -2,6 +2,18 @@ import { useClient } from "alepha/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { AlbumController } from "../../api/controllers/AlbumController.ts";
+import { buttonClass, Button } from "./ui/Button.tsx";
+import { Chip } from "./ui/Chip.tsx";
+import { DateStamp } from "./ui/DateStamp.tsx";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DownloadIcon,
+} from "./ui/icons.tsx";
+import { Notice } from "./ui/Notice.tsx";
+import { Print } from "./ui/Print.tsx";
+import { Mark } from "./ui/Wordmark.tsx";
 
 type Album = Awaited<
   ReturnType<ReturnType<typeof useClient<AlbumController>>["getAlbum"]>
@@ -81,22 +93,18 @@ export const AlbumScreen = (props: {
 
   if (!album) {
     return (
-      <main className="fixed inset-0 flex flex-col items-center justify-center bg-stone-950 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center text-stone-100">
+      <main className="fixed inset-0 flex flex-col items-center justify-center bg-grain-paper px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center font-text text-ink">
         {failed ? (
           <>
-            <p className="text-stone-300">
+            <p className="text-muted-paper">
               L'album ne s'ouvre pas. Vérifie le réseau.
             </p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="mt-6 rounded-xl bg-amber-400 px-6 py-4 text-lg font-bold text-stone-950"
-            >
+            <Button tone="morning" onClick={() => void load()} className="mt-6">
               Réessayer
-            </button>
+            </Button>
           </>
         ) : (
-          <p className="animate-pulse text-stone-400">
+          <p className="animate-pulse text-muted-paper">
             Développement de la pellicule…
           </p>
         )}
@@ -107,13 +115,16 @@ export const AlbumScreen = (props: {
   const current = open === undefined ? undefined : shown[open];
 
   return (
-    <main className="min-h-dvh bg-stone-950 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-stone-100">
-      <header className="sticky top-0 z-10 bg-stone-950/95 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
-        <p className="text-xs font-black tracking-widest text-amber-400">
-          FLASHBAK · LA PELLICULE EST DÉVELOPPÉE
+    <main className="min-h-dvh bg-grain-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] font-text text-ink">
+      <header className="sticky top-0 z-10 bg-grain-paper px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
+        <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase">
+          <Mark size={20} />
+          Flashbak · la pellicule est développée
         </p>
-        <h1 className="mt-1 text-2xl font-bold">{album.name}</h1>
-        <p className="text-sm text-stone-400">
+        <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold">
+          {album.name}
+        </h1>
+        <p className="text-sm text-muted-paper">
           {album.photos.length} photo{album.photos.length > 1 ? "s" : ""} ·{" "}
           {photographers.length} photographe
           {photographers.length > 1 ? "s" : ""}
@@ -122,7 +133,10 @@ export const AlbumScreen = (props: {
           )}
         </p>
         {photographers.length > 1 && (
-          <nav className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 text-sm">
+          <nav
+            aria-label="Photographes"
+            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1"
+          >
             <Chip active={who === undefined} onClick={() => setWho(undefined)}>
               Tous · {album.photos.length}
             </Chip>
@@ -142,40 +156,43 @@ export const AlbumScreen = (props: {
       {album.photos.length > 0 && <ZipButton photos={album.photos.length} />}
 
       {props.pending > 0 && (
-        <p className="mx-4 mb-3 rounded-lg bg-stone-900 p-3 text-sm text-stone-300">
+        <Notice tone="morning" className="mx-4 mb-3">
           {props.pending} photo{props.pending > 1 ? "s" : ""} de ton téléphone
           arrive{props.pending > 1 ? "nt" : ""} encore : garde la page ouverte
           avec du réseau.
-        </p>
+        </Notice>
       )}
 
       {album.purged ? (
-        <p className="px-6 pt-10 text-center text-stone-400">
+        <p className="px-6 pt-10 text-center text-muted-paper">
           L'album a été effacé le {album.expiresAt ? day(album.expiresAt) : ""},
           comme prévu : les photos ne restent que quelques semaines. Ceux qui
           les ont téléchargées les ont encore.
         </p>
       ) : album.photos.length === 0 ? (
-        <p className="px-6 pt-10 text-center text-stone-400">
+        <p className="px-6 pt-10 text-center text-muted-paper">
           Aucune photo dans cette pellicule.
         </p>
       ) : (
-        <ul className="grid grid-cols-3 gap-0.5">
+        // Three columns of small prints in thin white frames (B8).
+        <ul className="grid grid-cols-3 gap-2 px-3 pt-1">
           {shown.map((p, index) => (
             <li key={p.id}>
               <button
                 type="button"
                 onClick={() => setOpen(index)}
-                className="block aspect-[3/4] w-full bg-stone-900"
+                className="block w-full rounded transition-transform duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-[0.97]"
                 aria-label={`Photo de ${p.firstName ?? "?"}, ${hour(p.capturedAt)}`}
               >
-                <img
-                  src={src(p.id, "album")}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
-                />
+                <Print thin>
+                  <img
+                    src={src(p.id, "album")}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="block aspect-[3/4] w-full object-cover"
+                  />
+                </Print>
               </button>
             </li>
           ))}
@@ -239,42 +256,28 @@ const ZipButton = (props: { photos: number }) => {
   return (
     <div className="px-4 pb-3">
       {size === undefined ? (
-        <p className="rounded-xl bg-stone-900 py-3 text-center text-sm text-stone-400">
+        <Notice tone="morning" className="justify-center text-center">
           {failed
             ? "Le zip n'est pas joignable, nouvel essai dans un instant…"
             : "Préparation du zip de tout l'album…"}
-        </p>
+        </Notice>
       ) : (
         <a
           href="/api/album/zip"
           download="flashbak-album.zip"
-          className="block rounded-xl bg-stone-800 py-3 text-center font-bold"
+          className={buttonClass({
+            tone: "morning",
+            variant: "secondary",
+            className: "w-full",
+          })}
         >
-          ⬇︎ Tout télécharger · zip {megabytes(size)}
+          <DownloadIcon size={20} />
+          Tout télécharger · zip {megabytes(size)}
         </a>
       )}
     </div>
   );
 };
-
-const Chip = (props: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <button
-    type="button"
-    onClick={props.onClick}
-    aria-pressed={props.active}
-    className={`shrink-0 rounded-full px-4 py-2 ${
-      props.active
-        ? "bg-amber-400 font-bold text-stone-950"
-        : "bg-stone-800 text-stone-300"
-    }`}
-  >
-    {props.children}
-  </button>
-);
 
 /** One photo, full screen: swipe or arrows to move, download at full size. */
 const Viewer = (props: {
@@ -297,9 +300,14 @@ const Viewer = (props: {
   }, [props]);
 
   const p = props.photo;
+  const round = buttonClass({
+    tone: "morning",
+    variant: "secondary",
+    className: "w-14 shrink-0 px-0",
+  });
   return (
     <div
-      className="fixed inset-0 z-20 flex flex-col bg-black p-3"
+      className="fixed inset-0 z-20 flex flex-col bg-grain-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink"
       role="dialog"
       aria-modal="true"
       aria-label="Photo"
@@ -312,52 +320,78 @@ const Viewer = (props: {
         setStartX(undefined);
       }}
     >
-      <div className="flex items-center justify-between text-sm text-stone-300">
-        <span>
-          {p.firstName ?? "?"} · {hour(p.capturedAt)}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-muted-paper tabular-nums">
+          {props.position}
         </span>
-        <span className="tabular-nums text-stone-500">{props.position}</span>
+        <button
+          type="button"
+          onClick={props.onClose}
+          aria-label="Fermer"
+          className={buttonClass({
+            tone: "morning",
+            className: "w-12 shrink-0 border-ink bg-ink px-0 text-paper",
+          })}
+        >
+          <CloseIcon />
+        </button>
       </div>
-      <img
-        key={p.id}
-        src={src(p.id, "album")}
-        alt=""
-        className="mt-2 min-h-0 flex-1 object-contain"
-      />
-      <div className="mt-3 grid grid-cols-4 gap-2 [&>button:disabled]:opacity-30">
+      {/* One developed print: the name and time written on its frame, the
+          date stamp on screen only (downloads stay clean, B9). */}
+      <div className="flex min-h-0 flex-1 items-center justify-center py-4">
+        <Print
+          className="max-h-full max-w-full -rotate-[1.5deg]"
+          caption={
+            <>
+              <span className="truncate text-4xl leading-none font-semibold">
+                {p.firstName ?? "?"}
+              </span>
+              <span className="shrink-0 text-2xl font-semibold text-muted-paper">
+                {hour(p.capturedAt)}
+              </span>
+            </>
+          }
+        >
+          <img
+            key={p.id}
+            src={src(p.id, "album")}
+            alt=""
+            className="block max-h-[calc(100dvh-16rem)] w-auto max-w-full object-contain"
+          />
+          <DateStamp
+            at={p.capturedAt}
+            className="absolute right-2 bottom-1.5"
+          />
+        </Print>
+      </div>
+      <div className="flex gap-2.5">
         <button
           type="button"
           onClick={props.onPrev}
           disabled={!props.onPrev}
-          className="rounded-lg bg-stone-800 py-3 text-xl"
+          className={round}
           aria-label="Photo précédente"
         >
-          ‹
+          <ChevronLeftIcon />
         </button>
         <a
           href={src(p.id, "full")}
           download={fileName(p)}
-          className="col-span-2 rounded-lg bg-amber-400 py-3 text-center font-bold text-stone-950"
+          className={buttonClass({ tone: "morning", className: "flex-1" })}
         >
+          <DownloadIcon size={20} />
           Télécharger
         </a>
         <button
           type="button"
           onClick={props.onNext}
           disabled={!props.onNext}
-          className="rounded-lg bg-stone-800 py-3 text-xl"
+          className={round}
           aria-label="Photo suivante"
         >
-          ›
+          <ChevronRightIcon />
         </button>
       </div>
-      <button
-        type="button"
-        onClick={props.onClose}
-        className="mt-2 rounded-lg bg-stone-900 py-3 text-stone-300"
-      >
-        Fermer
-      </button>
     </div>
   );
 };

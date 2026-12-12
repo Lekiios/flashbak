@@ -5,6 +5,9 @@ import type { AlbumController } from "../../api/controllers/AlbumController.ts";
 import type { GuestController } from "../../api/controllers/GuestController.ts";
 import { statusOf } from "../statusOf.ts";
 import { Shell } from "./Shell.tsx";
+import { buttonClass } from "./ui/Button.tsx";
+import { DownloadIcon } from "./ui/icons.tsx";
+import { Mark } from "./ui/Wordmark.tsx";
 
 /** How long between two looks at a zip being built. */
 const POLL_MS = 4_000;
@@ -69,16 +72,19 @@ const ZipPage = () => {
   }, [album, guests]);
 
   return (
-    <Shell install={false}>
-      <p className="text-xs font-black tracking-widest text-amber-400">
-        FLASHBAK
+    <Shell install={false} variant="morning">
+      <p className="flex items-center justify-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase">
+        <Mark size={20} />
+        Flashbak
       </p>
-      <h1 className="mt-2 text-2xl font-bold">L'album en zip</h1>
+      <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold">
+        L'album en zip
+      </h1>
       {state.step === "opening" && (
-        <p className="mt-4 animate-pulse text-stone-400">Ouverture…</p>
+        <p className="mt-4 animate-pulse text-muted-paper">Ouverture…</p>
       )}
       {state.step === "building" && (
-        <p className="mt-4 animate-pulse text-stone-300">
+        <p className="mt-4 animate-pulse text-muted-paper">
           Préparation du zip
           {state.photos ? ` de ${state.photos} photos` : ""}… Le téléchargement
           démarre tout seul, garde la page ouverte.
@@ -86,36 +92,48 @@ const ZipPage = () => {
       )}
       {state.step === "ready" && (
         <>
-          <p className="mt-4 text-stone-300">
+          <p className="mt-4 text-muted-paper">
             {state.photos} photos, en grand et en petit. Le téléchargement a
             commencé ; sinon :
           </p>
           <a
             href="/api/album/zip"
             download="flashbak-album.zip"
-            className="mt-6 block rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
+            className={buttonClass({
+              tone: "morning",
+              className: "mt-6 w-full",
+            })}
           >
+            <DownloadIcon size={20} />
             Télécharger · {Math.max(1, Math.round(state.size / 1_000_000))} Mo
           </a>
         </>
       )}
       {state.step === "early" && (
-        <p className="mt-4 text-stone-300">
+        <p className="mt-4 text-muted-paper">
           L'album n'est pas encore révélé. Reviens avec ce lien après la
           révélation.
         </p>
       )}
       {state.step === "refused" && (
-        <p className="mt-4 text-stone-300">
+        <p className="mt-4 text-muted-paper">
           Ce lien ne fonctionne pas. Demande le lien du zip à l'organisateur.
         </p>
       )}
       {state.step === "offline" && (
-        <p className="mt-4 text-stone-300">
+        <p className="mt-4 text-muted-paper">
           Pas de réseau. Réessaie dans un instant.
         </p>
       )}
-      <a href="/" className="mt-8 block text-sm text-stone-400 underline">
+      <a
+        href="/"
+        className={buttonClass({
+          tone: "morning",
+          variant: "quiet",
+          small: true,
+          className: "mt-6",
+        })}
+      >
         Voir l'album en ligne
       </a>
     </Shell>
