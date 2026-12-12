@@ -28,6 +28,21 @@
   --font-text: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-lcd: "Flashbak LCD", ui-monospace, monospace;
   --font-hand: "Caveat", "Segoe Print", cursive;
+
+  /* The darkroom reveal (C): a print comes up from black to colour. */
+  --animate-develop: develop 1.3s ease-out both;
+
+  @keyframes develop {
+    from {
+      filter: brightness(0.06) sepia(0.8) saturate(0.3);
+    }
+    55% {
+      filter: brightness(0.55) sepia(0.5) saturate(0.6);
+    }
+    to {
+      filter: none;
+    }
+  }
 }
 
 /*
