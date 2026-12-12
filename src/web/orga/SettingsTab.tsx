@@ -4,6 +4,9 @@ import { type FormEvent, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
 import { phaseAt } from "../../api/phase.ts";
+import { Button } from "../components/ui/Button.tsx";
+import { inputClass } from "../components/ui/Field.tsx";
+import { CheckIcon, CloseIcon } from "../components/ui/icons.tsx";
 import { statusOf } from "../statusOf.ts";
 import { ShareLinks } from "./ShareLinks.tsx";
 import {
@@ -16,8 +19,7 @@ import {
 import type { EventView } from "./types.ts";
 import { useConfirm } from "./useConfirm.tsx";
 
-const field =
-  "w-full rounded-lg bg-stone-800 px-3 py-3 text-base outline-none ring-amber-400 focus:ring-2";
+const field = inputClass("text-base");
 
 /** Event settings, editable during the party (Q20), and the reveal (Q24). */
 export const SettingsTab = (props: {
@@ -67,7 +69,7 @@ export const SettingsTab = (props: {
       const next = await api.updateEvent({ headers: {}, body });
       props.onChange(next);
       fill(next);
-      setMessage("Enregistré ✓");
+      setMessage(SAVED);
     } catch (error) {
       setMessage(
         statusOf(error) === 400
@@ -227,47 +229,44 @@ export const SettingsTab = (props: {
       {dialog}
       <ShareLinks event={e} />
       <section className="grid grid-cols-1 gap-2">
-        <h2 className="text-sm font-bold text-stone-400 uppercase">
-          Tout de suite
-        </h2>
-        <button
-          type="button"
+        <h2 className={HEADING}>Tout de suite</h2>
+        <Button
+          variant="secondary"
+          small
           onClick={() => void open()}
           disabled={busy || isOpen}
-          className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          {isOpen ? "▶︎ Session en cours" : "▶︎ Ouvrir la session maintenant"}
-        </button>
-        <button
-          type="button"
+          {isOpen ? "Session en cours" : "Ouvrir la session maintenant"}
+        </Button>
+        <Button
+          variant="secondary"
+          small
           onClick={() => void end()}
           disabled={busy || !isOpen}
-          className="rounded-lg bg-stone-800 py-3 disabled:opacity-40"
         >
-          {endLabel[e.phase] ?? "■ Terminer la session maintenant"}
-        </button>
-        <button
-          type="button"
+          {endLabel[e.phase] ?? "Terminer la session maintenant"}
+        </Button>
+        <Button
+          small
           onClick={() => void revealNow()}
           disabled={busy || isRevealed || startsLater || e.photos === 0}
-          className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
         >
           {isRevealed
-            ? "✨ Album révélé"
+            ? "Album révélé"
             : startsLater
-              ? "✨ Révéler (la session n'a pas commencé)"
+              ? "Révéler (la session n'a pas commencé)"
               : e.photos === 0
-                ? "✨ Révéler (aucune photo pour l'instant)"
-                : "✨ Révéler maintenant"}
-        </button>
-        <p className="text-xs text-stone-500">
+                ? "Révéler (aucune photo pour l'instant)"
+                : "Révéler maintenant"}
+        </Button>
+        <p className="text-xs text-muted-night">
           Session : {when(e.sessionStartsAt)} → {when(e.sessionEndsAt)} ·
           Révélation : {when(e.revealAt)}
         </p>
       </section>
 
       <form onSubmit={(ev) => void submit(ev)} className="space-y-4">
-        <h2 className="text-sm font-bold text-stone-400 uppercase">Réglages</h2>
+        <h2 className={HEADING}>Réglages</h2>
         <Label text="Nom de la soirée">
           <input
             className={field}
@@ -289,14 +288,15 @@ export const SettingsTab = (props: {
               placeholder="lettres, chiffres, tirets"
               onChange={(v) => setPassword(v.target.value)}
             />
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              small
               onClick={() => setShowPassword((shown) => !shown)}
-              className="rounded-lg bg-stone-800 px-3 text-sm text-stone-300"
+              className="shrink-0 px-3"
               aria-pressed={showPassword}
             >
               {showPassword ? "Masquer" : "Afficher"}
-            </button>
+            </Button>
           </div>
         </Label>
         <TimeField
@@ -346,7 +346,7 @@ export const SettingsTab = (props: {
             />
           </Label>
         </div>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-muted-night">
           Plafond de la soirée : {e.photoCap} photos (invités × pellicule, +10
           %).
         </p>
@@ -360,51 +360,60 @@ export const SettingsTab = (props: {
             onChange={(v) => setRetention(Number(v.target.value))}
           />
         </Label>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-muted-night">
           {e.purged && e.purgedAt
             ? `Album effacé le ${longDate(e.purgedAt)} : photos, zip et invités.`
             : e.expiresAt
               ? `Effacement automatique le ${longDate(e.expiresAt)} : photos, zip et invités. Pense à lancer yarn backup:purge sur l'ordinateur.`
               : "L'effacement est calculé à partir de la révélation."}
         </p>
-        <button
-          type="submit"
-          disabled={busy || !changed}
-          className="w-full rounded-lg bg-amber-400 py-3 font-bold text-stone-950 disabled:opacity-40"
-        >
+        <Button type="submit" disabled={busy || !changed} className="w-full">
           Enregistrer
-        </button>
-        {message && <p className="text-center text-sm">{message}</p>}
+        </Button>
+        {message && (
+          <p className="flex items-center justify-center gap-1.5 text-center text-sm">
+            {message === SAVED && (
+              <CheckIcon size={18} className="shrink-0 text-ok" />
+            )}
+            {message}
+          </p>
+        )}
       </form>
 
-      <section className="space-y-2 rounded-lg border border-red-900 p-4">
-        <h2 className="text-sm font-bold text-red-400 uppercase">
+      <section className="space-y-3 rounded-md border-2 border-danger p-4">
+        <h2 className="font-display text-xl leading-tight font-extrabold">
           Remettre à zéro
         </h2>
-        <p className="text-sm text-stone-400">
+        <p className="text-sm text-muted-night">
           Efface toutes les photos ({e.photos} aujourd'hui), oublie tous les
           invités et remet tous les réglages par défaut : nom, mot de passe,
           dates, pellicules ; la session s'arrête. Il faudra un nouveau mot de
           passe, un nouveau lien d'invitation, puis rouvrir la session.
         </p>
-        <button
-          type="button"
+        <Button
+          variant="danger"
           onClick={() => void reset()}
           disabled={busy}
-          className="w-full rounded-lg bg-red-900 py-3 font-bold text-red-100 disabled:opacity-40"
+          className="w-full"
         >
           Tout effacer…
-        </button>
+        </Button>
       </section>
     </div>
   );
 };
 
 const endLabel: Record<string, string> = {
-  before: "■ Terminer (la session n'a pas commencé)",
-  closed: "■ Session terminée",
-  revealed: "■ Session terminée",
+  before: "Terminer (la session n'a pas commencé)",
+  closed: "Session terminée",
+  revealed: "Session terminée",
 };
+
+/** The message after a save; shown with the check icon. */
+const SAVED = "Enregistré";
+
+/** A section's title, in Bricolage. */
+const HEADING = "font-display text-xl leading-tight font-extrabold";
 
 const passwordNote = (e: EventView) => {
   if (!e.hasPassword) return " (pas encore défini)";
@@ -415,7 +424,7 @@ const passwordNote = (e: EventView) => {
 
 const Label = (props: { text: string; children: React.ReactNode }) => (
   // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the control is the child
-  <label className="block space-y-1 text-sm text-stone-300">
+  <label className="block space-y-1.5 text-sm text-muted-night">
     <span>{props.text}</span>
     {props.children}
   </label>
@@ -434,14 +443,15 @@ const TimeField = (props: {
         value={props.value}
         onChange={(v) => props.onChange(v.target.value)}
       />
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        small
         onClick={() => props.onChange("")}
-        className="rounded-lg bg-stone-800 px-3 text-stone-400"
+        className="w-12 shrink-0 px-0 text-muted-night"
         aria-label="Effacer"
       >
-        ✕
-      </button>
+        <CloseIcon size={18} />
+      </Button>
     </div>
   </Label>
 );

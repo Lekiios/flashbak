@@ -4,8 +4,12 @@ import type { ButtonHTMLAttributes } from "react";
 export type Tone = "night" | "morning";
 
 export interface ButtonStyle {
-  /** primary: cerise, the one main action; secondary: outlined; quiet: a link. */
-  variant?: "primary" | "secondary" | "quiet";
+  /**
+   * primary: cerise, the one main action; secondary: outlined; quiet: a
+   * link; danger: what cannot be undone (organizer only), filled for the
+   * confirming button, outlined where it repeats down a list.
+   */
+  variant?: "primary" | "secondary" | "quiet" | "danger" | "danger-outline";
   tone?: Tone;
   /** Condensed caps, like a label printed on the camera's wrapper. */
   printed?: boolean;
@@ -24,11 +28,15 @@ const variants: Record<Tone, Record<string, string>> = {
     primary: "border-cerise bg-cerise text-ink",
     secondary: "border-line bg-body text-paper",
     quiet: "border-transparent text-muted-night underline underline-offset-4",
+    danger: "border-danger bg-danger text-white",
+    "danger-outline": "border-danger bg-transparent text-paper",
   },
   morning: {
     primary: "border-cerise bg-cerise text-ink",
     secondary: "border-ink bg-transparent text-ink",
     quiet: "border-transparent text-muted-paper underline underline-offset-4",
+    danger: "border-danger bg-danger text-white",
+    "danger-outline": "border-danger bg-transparent text-ink",
   },
 };
 

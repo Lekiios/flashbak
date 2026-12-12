@@ -2,6 +2,12 @@ import { useClient } from "alepha/react";
 import { useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
+import { buttonClass } from "../components/ui/Button.tsx";
+import {
+  CloseIcon,
+  DownloadIcon,
+  EyeOffIcon,
+} from "../components/ui/icons.tsx";
 import { when } from "./time.ts";
 import type { PhotoView } from "./types.ts";
 import { useConfirm } from "./useConfirm.tsx";
@@ -44,7 +50,7 @@ export const PhotosTab = (props: {
   };
 
   if (props.photos.length === 0) {
-    return <p className="text-center text-stone-400">Pas encore de photo.</p>;
+    return <p className="text-center text-muted-night">Pas encore de photo.</p>;
   }
 
   return (
@@ -56,7 +62,7 @@ export const PhotosTab = (props: {
             <button
               type="button"
               onClick={() => show(p)}
-              className="block w-full"
+              className="block w-full rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerise"
               aria-label={`Photo de ${p.firstName ?? "?"}`}
             >
               <img
@@ -65,9 +71,11 @@ export const PhotosTab = (props: {
                 loading="lazy"
                 className={`aspect-[3/4] w-full rounded object-cover ${p.hidden ? "opacity-25" : ""}`}
               />
-              <span className="absolute inset-x-0 bottom-0 truncate rounded-b bg-black/60 px-1 text-left text-[11px]">
-                {p.hidden && "🙈 "}
-                {p.firstName ?? "?"}
+              <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 truncate rounded-b bg-black/70 px-1 text-left text-[11px]">
+                {p.hidden && (
+                  <EyeOffIcon size={12} label="masquée" className="shrink-0" />
+                )}
+                <span className="truncate">{p.firstName ?? "?"}</span>
               </span>
             </button>
           </li>
@@ -76,7 +84,7 @@ export const PhotosTab = (props: {
 
       {open && (
         <div
-          className="fixed inset-0 z-20 flex flex-col bg-black/95 p-4"
+          className="fixed inset-0 z-20 flex flex-col bg-ink p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] font-text text-paper"
           role="dialog"
           aria-label="Photo"
         >
@@ -85,15 +93,15 @@ export const PhotosTab = (props: {
             alt=""
             className="min-h-0 flex-1 object-contain"
           />
-          <p className="mt-3 text-center text-sm text-stone-300">
+          <p className="mt-3 text-center text-sm text-muted-night">
             {open.firstName ?? "?"} · photo n°{open.shotNumber} ·{" "}
             {when(open.capturedAt)}
             {open.hidden && " · masquée"}
           </p>
           {error && (
-            <p className="mt-2 text-center text-sm text-red-300">{error}</p>
+            <p className="mt-2 text-center text-sm text-stamp">{error}</p>
           )}
-          <div className="mt-3 grid grid-cols-2 gap-2 [&>button:disabled]:opacity-40">
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={busy}
@@ -106,15 +114,17 @@ export const PhotosTab = (props: {
                   }),
                 )
               }
-              className="rounded-lg bg-stone-800 py-3"
+              className={buttonClass({ variant: "secondary", small: true })}
             >
-              {open.hidden ? "Afficher dans l'album" : "🙈 Masquer"}
+              {!open.hidden && <EyeOffIcon size={18} />}
+              {open.hidden ? "Afficher dans l'album" : "Masquer"}
             </button>
             <a
               href={src(open.id, "full")}
               download={`flashbak-${open.firstName ?? "photo"}-${open.shotNumber}.jpg`}
-              className="rounded-lg bg-stone-800 py-3 text-center"
+              className={buttonClass({ variant: "secondary", small: true })}
             >
+              <DownloadIcon size={18} />
               Télécharger
             </a>
             <button
@@ -133,15 +143,16 @@ export const PhotosTab = (props: {
                     api.deletePhoto({ headers: {}, params: { id: open.id } }),
                   );
               }}
-              className="rounded-lg bg-red-900/70 py-3 text-red-200"
+              className={buttonClass({ variant: "danger", small: true })}
             >
               Supprimer
             </button>
             <button
               type="button"
               onClick={() => show(undefined)}
-              className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950"
+              className={buttonClass({ small: true })}
             >
+              <CloseIcon size={18} />
               Fermer
             </button>
           </div>
