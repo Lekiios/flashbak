@@ -2,6 +2,8 @@ import { useClient } from "alepha/react";
 import { useEffect, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
+import { Button } from "../components/ui/Button.tsx";
+import { CheckIcon, CopyIcon } from "../components/ui/icons.tsx";
 import type { EventView } from "./types.ts";
 
 /** How long between two looks at a zip being built. */
@@ -21,8 +23,8 @@ export const ShareLinks = (props: { event: EventView }) => {
   const revealed = e.phase === "revealed";
 
   return (
-    <section className="space-y-4 rounded-xl border border-amber-400/40 p-4">
-      <h2 className="text-sm font-bold text-amber-400 uppercase">
+    <section className="space-y-3">
+      <h2 className="font-display text-xl leading-tight font-extrabold">
         Liens à partager
       </h2>
       {key ? (
@@ -44,7 +46,7 @@ export const ShareLinks = (props: { event: EventView }) => {
           />
         </>
       ) : (
-        <p className="text-sm text-stone-300">
+        <p className="rounded-md border-2 border-line bg-body p-4 text-sm text-muted-night">
           {e.hasPassword
             ? "Le mot de passe a été défini avant que la console le garde lisible : retape-le une fois dans Réglages ci-dessous et enregistre, les liens apparaîtront ici."
             : "Choisis le mot de passe de l'invitation dans Réglages ci-dessous : les liens apparaîtront ici."}
@@ -87,7 +89,7 @@ const ZipLink = (props: { revealed: boolean; url: string; name: string }) => {
   if (!props.revealed) {
     return (
       <Row title="Zip de l'album">
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-muted-night">
           Disponible après la révélation.
         </p>
       </Row>
@@ -96,7 +98,7 @@ const ZipLink = (props: { revealed: boolean; url: string; name: string }) => {
   if (!status?.ready) {
     return (
       <Row title="Zip de l'album">
-        <p className="animate-pulse text-sm text-stone-400">
+        <p className="animate-pulse text-sm text-muted-night">
           Préparation du zip
           {status ? ` (${status.photos} photos)` : ""}…
         </p>
@@ -114,8 +116,11 @@ const ZipLink = (props: { revealed: boolean; url: string; name: string }) => {
 };
 
 const Row = (props: { title: string; children: React.ReactNode }) => (
-  <div className="space-y-1">
-    <h3 className="font-bold">{props.title}</h3>
+  // Each link is its own card, with its own single cerise action (Copier).
+  <div className="space-y-2 rounded-md border-2 border-line bg-body p-4">
+    <h3 className="font-display text-lg leading-tight font-bold">
+      {props.title}
+    </h3>
     {props.children}
   </div>
 );
@@ -144,30 +149,23 @@ const LinkRow = (props: {
 
   return (
     <Row title={props.title}>
-      <p className="text-sm text-stone-400">{props.note}</p>
+      <p className="text-sm text-muted-night">{props.note}</p>
       <input
         readOnly
         value={props.url}
         aria-label={`Lien : ${props.title}`}
         onFocus={(event) => event.target.select()}
-        className="w-full truncate rounded-lg bg-stone-900 px-3 py-2 font-mono text-xs text-stone-300"
+        className="w-full truncate rounded-md border-2 border-line bg-ink px-3 py-2 font-mono text-xs text-muted-night outline-none focus-visible:border-cerise"
       />
       <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="rounded-lg bg-amber-400 py-3 font-bold text-stone-950"
-        >
-          {copied ? "Copié ✓" : "Copier"}
-        </button>
+        <Button small onClick={() => void copy()}>
+          {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
+          {copied ? "Copié" : "Copier"}
+        </Button>
         {"share" in navigator ? (
-          <button
-            type="button"
-            onClick={() => void share()}
-            className="rounded-lg bg-stone-800 py-3"
-          >
+          <Button variant="secondary" small onClick={() => void share()}>
             Partager…
-          </button>
+          </Button>
         ) : null}
       </div>
     </Row>

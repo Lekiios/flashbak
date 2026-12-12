@@ -2,6 +2,8 @@ import { useClient, useInject } from "alepha/react";
 import { useCallback, useEffect, useState } from "react";
 
 import type { AdminController } from "../../api/controllers/AdminController.ts";
+import { buttonClass } from "../components/ui/Button.tsx";
+import { Mark, Wordmark } from "../components/ui/Wordmark.tsx";
 import { InstallPrompt } from "../InstallPrompt.ts";
 import { statusOf } from "../statusOf.ts";
 import { GuestsTab } from "./GuestsTab.tsx";
@@ -74,7 +76,11 @@ const Organizer = () => {
   }, [access, load]);
 
   if (access === "checking") {
-    return <Frame>Chargement…</Frame>;
+    return (
+      <Frame>
+        <p className="animate-pulse text-muted-night">Chargement…</p>
+      </Frame>
+    );
   }
   if (access === "browser-only") {
     return <OpenInBrowser ios={install.ios()} />;
@@ -82,8 +88,10 @@ const Organizer = () => {
   if (access === "out") {
     return (
       <Frame>
-        <h1 className="text-xl font-bold">Accès organisateur</h1>
-        <p className="mt-3 text-stone-300">
+        <h1 className="font-display text-2xl font-extrabold">
+          Accès organisateur
+        </h1>
+        <p className="mt-3 text-muted-night">
           Ouvre ton lien secret d'organisateur sur ce téléphone.
         </p>
       </Frame>
@@ -91,14 +99,17 @@ const Organizer = () => {
   }
 
   return (
-    <main className="min-h-dvh bg-stone-950 pb-24 text-stone-100">
-      <header className="sticky top-0 z-10 border-b border-stone-800 bg-stone-950/95 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 backdrop-blur">
-        <div className="flex items-baseline justify-between">
-          <h1 className="font-black tracking-widest text-amber-400">
-            FLASHBAK · ORGA
+    <main className="min-h-dvh bg-grain-ink pb-24 font-text text-paper">
+      <header className="sticky top-0 z-10 border-b-2 border-line bg-ink px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2">
+            <Wordmark size={20} />
+            <span className="font-display text-sm leading-none font-bold tracking-[0.12em] text-muted-night uppercase">
+              Orga
+            </span>
           </h1>
           {event && (
-            <span className="text-sm text-stone-400">
+            <span className="text-right text-sm text-muted-night">
               {phaseLabel[event.phase] ?? event.phase} · {event.photos}/
               {event.photoCap} photos
             </span>
@@ -116,10 +127,11 @@ const Organizer = () => {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`rounded-lg py-2 ${
+              aria-current={tab === key ? "page" : undefined}
+              className={`min-h-11 rounded-md border-2 py-2 transition-transform duration-100 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerise ${
                 tab === key
-                  ? "bg-amber-400 font-bold text-stone-950"
-                  : "bg-stone-800 text-stone-300"
+                  ? "border-paper bg-paper font-bold text-ink"
+                  : "border-line bg-body text-muted-night"
               }`}
             >
               {label}
@@ -151,21 +163,23 @@ const phaseLabel: Record<string, string> = {
  */
 const OpenInBrowser = (props: { ios: boolean }) => (
   <Frame>
-    <h1 className="text-xl font-bold">Console dans le navigateur</h1>
+    <h1 className="font-display text-2xl font-extrabold">
+      Console dans le navigateur
+    </h1>
     {props.ios ? (
-      <p className="mt-3 text-stone-300">
+      <p className="mt-3 text-muted-night">
         L'appli Flashbak est l'appareil photo des invités. Ouvre ton lien secret
         d'organisateur dans Safari.
       </p>
     ) : (
       <>
-        <p className="mt-3 text-stone-300">
+        <p className="mt-3 text-muted-night">
           L'appli Flashbak est l'appareil photo des invités : la console s'ouvre
           dans Chrome.
         </p>
         <a
           href={`intent://${location.host}/orga#Intent;scheme=https;package=com.android.chrome;end`}
-          className="mt-6 inline-block rounded-xl bg-amber-400 px-6 py-4 text-lg font-bold text-stone-950"
+          className={buttonClass({ className: "mt-6" })}
         >
           Ouvrir dans Chrome
         </a>
@@ -175,8 +189,11 @@ const OpenInBrowser = (props: { ios: boolean }) => (
 );
 
 const Frame = (props: { children: React.ReactNode }) => (
-  <main className="fixed inset-0 flex items-center justify-center bg-stone-950 px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center text-stone-100">
-    <div className="max-w-sm">{props.children}</div>
+  <main className="fixed inset-0 flex items-center justify-center bg-grain-ink px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-center font-text text-paper">
+    <div className="flex max-w-sm flex-col items-center">
+      <Mark size={44} className="mb-5" />
+      {props.children}
+    </div>
   </main>
 );
 
