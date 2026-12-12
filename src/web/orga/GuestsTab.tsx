@@ -98,6 +98,10 @@ export const GuestsTab = (props: {
               {ago(now, g.lastShotAt)}
               {g.rollSize !== undefined && " · pellicule perso"}
             </p>
+            {/* As typed, so a typo can be spotted before the album is mailed. */}
+            <p className="mt-1 text-sm break-all text-muted-night">
+              {g.email ?? <em>pas d'email</em>}
+            </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
