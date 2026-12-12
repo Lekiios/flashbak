@@ -14,13 +14,13 @@ import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
 import { InstallButton } from "./InstallButton.tsx";
 import { Shell } from "./Shell.tsx";
 import { Shutter } from "./Shutter.tsx";
-import { Band } from "./ui/Band.tsx";
+import { Band, BandVertical } from "./ui/Band.tsx";
 import { Button } from "./ui/Button.tsx";
 import { DateStamp } from "./ui/DateStamp.tsx";
 import { CameraIcon, CheckIcon, FilmIcon, FlashIcon } from "./ui/icons.tsx";
 import { LcdCounter } from "./ui/LcdCounter.tsx";
 import { Notice } from "./ui/Notice.tsx";
-import { Wordmark } from "./ui/Wordmark.tsx";
+import { Mark, Wordmark } from "./ui/Wordmark.tsx";
 import { WindWheel } from "./WindWheel.tsx";
 
 /**
@@ -163,41 +163,82 @@ export const CameraScreen = (props: {
   if (camera.status === "unavailable")
     return <UnavailableScreen onRetry={start} />;
 
+  /** The viewfinder takes the stream's shape, which turns with the phone. */
+  const fitTo = (video: HTMLVideoElement) => {
+    if (video.videoWidth && video.videoHeight)
+      setAspect(video.videoWidth / video.videoHeight);
+  };
+
   const live = camera.status === "live";
   const ready = live && wound && !busy;
+
+  const partyCount = (
+    <>
+      <FilmIcon size={18} />
+      {props.partyPhotos} photo{props.partyPhotos > 1 ? "s" : ""} ce soir
+    </>
+  );
+
+  const status =
+    props.lastSent !== undefined ? (
+      <>
+        <CheckIcon size={16} className="text-ok" />
+        Photo n°{props.lastSent} au labo
+      </>
+    ) : props.offline && props.pending > 0 ? (
+      <span className="text-stamp">
+        {`Hors ligne : ${props.pending} photo${props.pending > 1 ? "s" : ""} gardée${props.pending > 1 ? "s" : ""} sur ton téléphone, envoi au retour du réseau`}
+      </span>
+    ) : props.offline ? (
+      <span className="text-stamp">
+        Hors ligne : tu peux continuer à photographier
+      </span>
+    ) : props.pending > 0 ? (
+      `${props.pending} photo${props.pending > 1 ? "s" : ""} en route vers le labo…`
+    ) : null;
 
   return (
     // Exactly one screen high: nothing scrolls, the viewfinder takes what is
     // left. Pinned to the window, not 100dvh, which the installed app
-    // measures too tall after a reload.
-    <main className="fixed inset-0 flex flex-col overflow-hidden bg-grain-ink font-text text-paper select-none">
-      {/* The printed wrapper of a disposable camera (D-013, A). */}
-      <Band className="flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <Wordmark size={30} />
-          <span className="font-display text-[13px] leading-none font-bold tracking-[0.12em] uppercase">
-            {props.size} poses · flash inclus
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <InstallButton />
-          <Barcode />
-        </div>
-      </Band>
+    // measures too tall after a reload. Held sideways (D-014): a row of the
+    // band down the left, the viewfinder, the controls in a column on the
+    // right; nothing scrolls either.
+    <main className="fixed inset-0 flex flex-col overflow-hidden bg-grain-ink font-text text-paper select-none landscape-phone:flex-row">
+      {/* The printed wrapper of a disposable camera (D-013, A). The install
+          button goes with it: hidden on the camera in landscape. */}
+      <div className="shrink-0 landscape-phone:hidden">
+        <Band className="flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Wordmark size={30} />
+            <span className="font-display text-[13px] leading-none font-bold tracking-[0.12em] uppercase">
+              {props.size} poses · flash inclus
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <InstallButton />
+            <Barcode />
+          </div>
+        </Band>
+      </div>
+      <BandVertical className="hidden landscape-phone:flex">
+        <Mark size={34} />
+        <span className="mt-3 rotate-180 font-display text-[28px] leading-none font-extrabold tracking-tight uppercase [writing-mode:vertical-rl]">
+          Flashbak
+        </span>
+      </BandVertical>
 
-      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3 landscape-phone:hidden">
         <span
           className="flex items-center gap-2 text-sm text-muted-night"
           aria-live="polite"
         >
-          <FilmIcon size={18} />
-          {props.partyPhotos} photo{props.partyPhotos > 1 ? "s" : ""} ce soir
+          {partyCount}
         </span>
         <LcdCounter remaining={props.remaining} size={props.size} />
       </div>
 
       <div
-        className="flex min-h-0 flex-1 items-center justify-center px-5 py-3"
+        className="flex min-h-0 flex-1 items-center justify-center px-5 py-3 landscape-phone:min-w-0 landscape-phone:px-3 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-phone:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         style={{ containerType: "size" }}
       >
         {/* As large as fits, both ways, at the camera's own shape. */}
@@ -213,11 +254,9 @@ export const CameraScreen = (props: {
             playsInline
             muted
             autoPlay
-            onLoadedMetadata={(e) => {
-              const v = e.currentTarget;
-              if (v.videoWidth && v.videoHeight)
-                setAspect(v.videoWidth / v.videoHeight);
-            }}
+            onLoadedMetadata={(e) => fitTo(e.currentTarget)}
+            // The stream changes shape when the phone turns while it is live.
+            onResize={(e) => fitTo(e.currentTarget)}
             className={`h-full w-full object-cover ${live ? "" : "invisible"}`}
           />
           {!live && (
@@ -234,45 +273,56 @@ export const CameraScreen = (props: {
               className="absolute bottom-2.5 left-3"
             />
           )}
-          {live && !wound && !busy && (
-            <div className="absolute inset-x-3 bottom-10 text-center">
+          {/* In landscape the party count and the status line sit over the
+              viewfinder, on the wind hint's chip (D-014). */}
+          <span
+            className="absolute top-2.5 left-3 hidden items-center gap-1.5 rounded-sm bg-ink/75 px-2.5 py-1 text-sm text-paper landscape-phone:flex"
+            aria-live="polite"
+          >
+            {partyCount}
+          </span>
+          <div className="absolute inset-x-3 bottom-10 flex flex-col items-center gap-1.5 text-center">
+            {live && !wound && !busy && (
               <span className="inline-block rounded-sm bg-ink/75 px-2.5 py-1 text-sm text-paper">
                 Fais tourner la molette pour la photo suivante
               </span>
-            </div>
-          )}
+            )}
+            {failed && (
+              <span className="hidden rounded-sm bg-ink/75 px-2.5 py-1 text-sm text-stamp landscape-phone:inline-block">
+                La photo n'est pas partie, réessaie.
+              </span>
+            )}
+            {status !== null && (
+              <span
+                className="hidden items-center gap-1.5 rounded-sm bg-ink/75 px-2.5 py-1 text-xs text-paper landscape-phone:inline-flex"
+                aria-live="polite"
+              >
+                {status}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
       {failed && (
-        <p className="shrink-0 px-5 text-center text-sm text-stamp">
+        <p className="shrink-0 px-5 text-center text-sm text-stamp landscape-phone:hidden">
           La photo n'est pas partie, réessaie.
         </p>
       )}
       <p
-        className="flex h-5 shrink-0 items-center justify-center gap-1.5 px-5 text-center text-xs text-muted-night"
+        className="flex h-5 shrink-0 items-center justify-center gap-1.5 px-5 text-center text-xs text-muted-night landscape-phone:hidden"
         aria-live="polite"
       >
-        {props.lastSent !== undefined ? (
-          <>
-            <CheckIcon size={16} className="text-ok" />
-            Photo n°{props.lastSent} au labo
-          </>
-        ) : props.offline && props.pending > 0 ? (
-          <span className="text-stamp">
-            {`Hors ligne : ${props.pending} photo${props.pending > 1 ? "s" : ""} gardée${props.pending > 1 ? "s" : ""} sur ton téléphone, envoi au retour du réseau`}
-          </span>
-        ) : props.offline ? (
-          <span className="text-stamp">
-            Hors ligne : tu peux continuer à photographier
-          </span>
-        ) : props.pending > 0 ? (
-          `${props.pending} photo${props.pending > 1 ? "s" : ""} en route vers le labo…`
-        ) : null}
+        {status}
       </p>
 
-      <footer className="flex shrink-0 items-end justify-between px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <div className="flex flex-col items-center gap-2">
+      {/* Sideways, one column on the right, top to bottom: counter, flash,
+          shutter, wheel; it fits 375 px of height (iPhone SE). */}
+      <footer className="flex shrink-0 items-end justify-between px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] landscape-phone:flex-col landscape-phone:items-center landscape-phone:justify-center landscape-phone:gap-2 landscape-phone:pt-[max(0.25rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.25rem,env(safe-area-inset-bottom))] landscape-phone:pl-1">
+        <div className="hidden landscape-phone:block">
+          <LcdCounter remaining={props.remaining} size={props.size} />
+        </div>
+        <div className="flex flex-col items-center gap-2 landscape-phone:gap-1">
           <button
             type="button"
             onClick={() => setFlashOn((on) => !on)}
@@ -288,7 +338,7 @@ export const CameraScreen = (props: {
           </button>
           <PrintedLabel>Flash</PrintedLabel>
         </div>
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-2 landscape-phone:gap-1">
           <Shutter
             disabled={!ready}
             onPrime={prime}

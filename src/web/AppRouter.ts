@@ -38,7 +38,7 @@ export class AppRouter {
 
   /**
    * Installable on the home screen, offered by InstallButton at any time
-   * (D-007, revised).
+   * (D-007, revised). No orientation: the app turns with the phone (D-014).
    */
   manifest = $manifest({
     id: "/",
@@ -47,7 +47,6 @@ export class AppRouter {
     description: "L'appareil photo jetable de la soirée.",
     lang: "fr",
     display: "standalone",
-    orientation: "portrait",
     startUrl: "/",
     themeColor: "#15120f",
     backgroundColor: "#15120f",

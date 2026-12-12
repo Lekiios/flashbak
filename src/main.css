@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /*
+ * The phone held sideways (D-014): every landscape layout of the guest UI
+ * uses this variant and no other media query. A tablet or a computer in
+ * landscape is taller than 500 px and keeps the portrait layout.
+ */
+@custom-variant landscape-phone (@media (orientation: landscape) and (max-height: 500px));
+
+/*
  * The brand system (D-013): style with these tokens, never raw Tailwind
  * colours. `bg-ink`, `text-cerise`, `border-line`, `font-display`, …
  */
