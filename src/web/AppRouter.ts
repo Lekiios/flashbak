@@ -15,7 +15,7 @@ export class AppRouter {
     viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
     meta: [
       { name: "robots", content: "noindex, nofollow" },
-      { name: "theme-color", content: "#0c0a09" },
+      { name: "theme-color", content: "#15120f" },
       // iPhone: opened from the home screen, full screen, with its name.
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Flashbak" },
@@ -40,8 +40,8 @@ export class AppRouter {
     display: "standalone",
     orientation: "portrait",
     startUrl: "/",
-    themeColor: "#0c0a09",
-    backgroundColor: "#0c0a09",
+    themeColor: "#15120f",
+    backgroundColor: "#15120f",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

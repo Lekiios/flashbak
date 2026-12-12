@@ -1,6 +1,102 @@
 @import "tailwindcss";
 
+/*
+ * The brand system (D-013): style with these tokens, never raw Tailwind
+ * colours. `bg-ink`, `text-cerise`, `border-line`, `font-display`, …
+ */
+@theme {
+  /* Night: camera and guest screens. */
+  --color-ink: #15120f;
+  --color-body: #221e1a;
+  --color-line: #3a332c;
+  --color-muted-night: #cfc4b4;
+  /* Morning: album, zip page, email. */
+  --color-paper: #fff6e6;
+  --color-print: #ffffff;
+  --color-muted-paper: #5e544a;
+  /* The brand colour. Text on it is always ink, never white. */
+  --color-cerise: #ff3d7f;
+  /* The orange signature: LCD digits, date stamps, offline. */
+  --color-stamp: #ff8a1f;
+  /* The "au labo" check only. */
+  --color-ok: #2fd68e;
+  /* Organizer only: block, delete, reset. */
+  --color-danger: #d7262e;
+
+  --font-display:
+    "Bricolage Grotesque", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-lcd: "Flashbak LCD", ui-monospace, monospace;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+}
+
+/*
+ * Self-hosted, subsetted to Latin + French accents (fontTools, no hinting),
+ * with their OFL licences beside them in src/web/fonts. Bricolage is pinned
+ * to width 75 (condensed): 800 for titles, 700 for small printed labels.
+ * "Flashbak LCD" is DSEG7 Classic cut down to digits, space, ":" and ".",
+ * renamed as its Reserved Font Name requires of a modified version.
+ */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./web/fonts/bricolage-grotesque-condensed-700.woff2")
+    format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("./web/fonts/bricolage-grotesque-condensed-800.woff2")
+    format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DM Sans";
+  src: url("./web/fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Flashbak LCD";
+  src: url("./web/fonts/lcd.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Caveat";
+  src: url("./web/fonts/caveat-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Grain (B7): one 128 px tile of light and dark specks, ~6 % opacity baked
+ * into the PNG, laid over the night or paper background. Never on the
+ * viewfinder or on photos.
+ */
+@utility bg-grain-ink {
+  background-color: var(--color-ink);
+  background-image: url("./web/assets/grain.png");
+  background-repeat: repeat;
+}
+
+@utility bg-grain-paper {
+  background-color: var(--color-paper);
+  background-image: url("./web/assets/grain.png");
+  background-repeat: repeat;
+}
+
 /* Dark under the translucent status bar and past the edges of a scroll. */
 html {
-  background-color: #0c0a09;
+  background-color: var(--color-ink);
 }
