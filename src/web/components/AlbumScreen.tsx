@@ -120,7 +120,7 @@ export const AlbumScreen = (props: {
 
   return (
     <main
-      className="min-h-dvh bg-grain-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] font-text text-ink"
+      className="min-h-dvh bg-grain-paper pr-[env(safe-area-inset-right)] pb-[max(2.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] font-text text-ink"
       // A tap anywhere while the prints develop skips to the album; it
       // opens nothing.
       onClickCapture={(event) => {
@@ -130,15 +130,19 @@ export const AlbumScreen = (props: {
         developing.skip();
       }}
     >
-      <header className="sticky top-0 z-10 bg-grain-paper px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
-        <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase">
+      {/* Sideways (D-014) the title would take a third of the height: only
+          the photographers' row stays pinned, the rest scrolls away. The
+          header box steps aside (contents) so that row can stick to the
+          page. */}
+      <header className="sticky top-0 z-10 bg-grain-paper px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 landscape-phone:contents">
+        <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase landscape-phone:px-4 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <Mark size={20} />
           Flashbak · la pellicule est développée
         </p>
-        <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold">
+        <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-1 landscape-phone:px-4">
           {album.name}
         </h1>
-        <p className="text-sm text-muted-paper">
+        <p className="text-sm text-muted-paper landscape-phone:px-4 landscape-phone:pb-2">
           {album.photos.length} photo{album.photos.length > 1 ? "s" : ""} ·{" "}
           {photographers.length} photographe
           {photographers.length > 1 ? "s" : ""}
@@ -149,7 +153,7 @@ export const AlbumScreen = (props: {
         {photographers.length > 1 && (
           <nav
             aria-label="Photographes"
-            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1"
+            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 landscape-phone:sticky landscape-phone:top-0 landscape-phone:z-10 landscape-phone:mx-0 landscape-phone:mt-0 landscape-phone:bg-grain-paper landscape-phone:pt-[max(0.5rem,env(safe-area-inset-top))] landscape-phone:pb-2"
           >
             <Chip active={who === undefined} onClick={() => setWho(undefined)}>
               Tous · {album.photos.length}
@@ -188,8 +192,9 @@ export const AlbumScreen = (props: {
           Aucune photo dans cette pellicule.
         </p>
       ) : (
-        // Three columns of small prints in thin white frames (B8).
-        <ul className="grid grid-cols-3 gap-2 px-3 pt-1">
+        // Small prints in thin white frames (B8), as many columns as fit
+        // (D-014): three on a phone upright, six or seven sideways.
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-2 px-3 pt-1">
           {shown.map((p, index) => (
             <li key={p.id}>
               <button
@@ -366,8 +371,10 @@ const Viewer = (props: {
     className: "w-14 shrink-0 px-0",
   });
   return (
+    // Sideways (D-014): the print on the left at full height, and a column
+    // on the right: close, previous, Télécharger, next.
     <div
-      className="fixed inset-0 z-20 flex flex-col bg-grain-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink"
+      className="fixed inset-0 z-20 flex flex-col bg-grain-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink landscape-phone:grid landscape-phone:grid-cols-[minmax(0,1fr)_auto] landscape-phone:grid-rows-[auto_minmax(0,1fr)] landscape-phone:gap-x-5 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.25rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.25rem,env(safe-area-inset-left))]"
       role="dialog"
       aria-modal="true"
       aria-label="Photo"
@@ -380,7 +387,7 @@ const Viewer = (props: {
         setStartX(undefined);
       }}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 landscape-phone:col-start-2 landscape-phone:row-start-1 landscape-phone:flex-col-reverse landscape-phone:gap-1.5">
         <span className="text-sm text-muted-paper tabular-nums">
           {props.position}
         </span>
@@ -398,7 +405,7 @@ const Viewer = (props: {
       </div>
       {/* One developed print: the name and time written on its frame, the
           date stamp on screen only (downloads stay clean, B9). */}
-      <div className="flex min-h-0 flex-1 items-center justify-center py-4">
+      <div className="flex min-h-0 flex-1 items-center justify-center py-4 landscape-phone:col-start-1 landscape-phone:row-span-2 landscape-phone:row-start-1 landscape-phone:py-2">
         <Print
           className="max-h-full max-w-full -rotate-[1.5deg]"
           caption={
@@ -416,7 +423,9 @@ const Viewer = (props: {
             key={p.id}
             src={src(p.id, "album")}
             alt=""
-            className="block max-h-[calc(100dvh-16rem)] w-auto max-w-full object-contain"
+            // Sideways, the height left after the padding, the frame (10 px
+            // on top) and the caption (4rem).
+            className="block max-h-[calc(100dvh-16rem)] w-auto max-w-full object-contain landscape-phone:max-h-[calc(100dvh-6.5rem-10px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
           />
           <DateStamp
             at={p.capturedAt}
@@ -424,7 +433,7 @@ const Viewer = (props: {
           />
         </Print>
       </div>
-      <div className="flex gap-2.5">
+      <div className="flex gap-2.5 landscape-phone:col-start-2 landscape-phone:row-start-2 landscape-phone:flex-col landscape-phone:items-center landscape-phone:justify-center">
         <button
           type="button"
           onClick={props.onPrev}
@@ -437,7 +446,11 @@ const Viewer = (props: {
         <a
           href={src(p.id, "full")}
           download={fileName(p)}
-          className={buttonClass({ tone: "morning", className: "flex-1" })}
+          className={buttonClass({
+            tone: "morning",
+            className:
+              "flex-1 landscape-phone:w-full landscape-phone:flex-none",
+          })}
         >
           <DownloadIcon size={20} />
           Télécharger
