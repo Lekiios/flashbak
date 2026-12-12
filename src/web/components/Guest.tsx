@@ -141,11 +141,14 @@ const Guest = () => {
         <h1 className="font-display text-3xl leading-tight font-extrabold">
           Pas de réseau
         </h1>
-        <p className="mt-3 text-muted-night">
+        <p className="mt-3 text-muted-night landscape-phone:mt-2">
           Il faut du réseau la première fois. Approche-toi du Wi-Fi ou active
           les données, puis réessaie.
         </p>
-        <Button onClick={() => location.reload()} className="mt-6 w-full">
+        <Button
+          onClick={() => location.reload()}
+          className="mt-6 w-full landscape-phone:mt-4"
+        >
           Réessayer
         </Button>
       </Shell>
@@ -166,10 +169,10 @@ const Guest = () => {
     return (
       <Shell>
         <BlockIcon size={44} className="mx-auto text-muted-night" />
-        <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+        <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-2">
           Appareil bloqué
         </h1>
-        <p className="mt-3 text-muted-night">
+        <p className="mt-3 text-muted-night landscape-phone:mt-2">
           L'organisateur a bloqué cet appareil. Va le voir si c'est une erreur.
         </p>
       </Shell>

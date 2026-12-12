@@ -39,7 +39,7 @@ export const ReadyScreen = (props: {
         Salut {guest?.firstName} !
       </h1>
       {roll && event.phase !== "revealed" && (
-        <div className="mt-8 flex flex-col items-center gap-3">
+        <div className="mt-8 flex flex-col items-center gap-3 landscape-phone:mt-4">
           <LcdCounter remaining={props.remaining} size={roll.size} large />
           <span
             className="font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-night uppercase"
@@ -49,7 +49,7 @@ export const ReadyScreen = (props: {
           </span>
         </div>
       )}
-      <p className="mt-6 text-muted-night">
+      <p className="mt-6 text-muted-night landscape-phone:mt-4">
         {event.phase === "before" &&
           `Les photos commencent ${time(event.sessionStartsAt) ?? "bientôt"}.`}
         {event.phase === "open" &&
@@ -61,7 +61,7 @@ export const ReadyScreen = (props: {
         {event.phase === "revealed" && "L'album est développé !"}
       </p>
       {props.pending > 0 && (
-        <p className="mt-4 text-sm text-muted-night">
+        <p className="mt-4 text-sm text-muted-night landscape-phone:mt-2">
           {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
           labo… Si tu fermes la page, rien n'est perdu : rouvre-la plus tard
           pour finir l'envoi.
@@ -96,7 +96,7 @@ const NameChange = (props: {
         variant="quiet"
         small
         onClick={() => setOpen(true)}
-        className="mt-10"
+        className="mt-10 landscape-phone:mt-5"
       >
         Changer mon prénom
       </Button>
@@ -124,7 +124,10 @@ const NameChange = (props: {
   };
 
   return (
-    <form onSubmit={submit} className="mt-10 flex flex-col gap-4 text-left">
+    <form
+      onSubmit={submit}
+      className="mt-10 flex flex-col gap-4 text-left landscape-phone:mt-5 landscape-phone:gap-3"
+    >
       <Field
         id="newFirstName"
         label="Ton prénom, sous chacune de tes photos"
