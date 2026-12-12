@@ -2,6 +2,7 @@ import { useClient } from "alepha/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AlbumController } from "../../api/controllers/AlbumController.ts";
+import { InstallButton } from "./InstallButton.tsx";
 import { buttonClass, Button } from "./ui/Button.tsx";
 import { Chip } from "./ui/Chip.tsx";
 import { DateStamp } from "./ui/DateStamp.tsx";
@@ -135,25 +136,36 @@ export const AlbumScreen = (props: {
           header box steps aside (contents) so that row can stick to the
           page. */}
       <header className="sticky top-0 z-10 bg-grain-paper px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3 landscape-phone:contents">
-        <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase landscape-phone:px-4 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))]">
-          <Mark size={20} />
-          Flashbak · la pellicule est développée
-        </p>
-        <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-1 landscape-phone:px-4">
-          {album.name}
-        </h1>
-        <p className="text-sm text-muted-paper landscape-phone:px-4 landscape-phone:pb-2">
-          {album.photos.length} photo{album.photos.length > 1 ? "s" : ""} ·{" "}
-          {photographers.length} photographe
-          {photographers.length > 1 ? "s" : ""}
-          {album.expiresAt && !album.purged && (
-            <> · jusqu'au {day(album.expiresAt)}</>
-          )}
-        </p>
+        {/* The install button sits beside the title, the word only when
+            the title keeps its room (D-007). */}
+        <div className="@container flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase landscape-phone:px-4 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))]">
+              <Mark size={20} />
+              Flashbak · la pellicule est développée
+            </p>
+            <h1 className="mt-2 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-1 landscape-phone:px-4">
+              {album.name}
+            </h1>
+            <p className="text-sm text-muted-paper landscape-phone:px-4 landscape-phone:pb-2">
+              {album.photos.length} photo{album.photos.length > 1 ? "s" : ""} ·{" "}
+              {photographers.length} photographe
+              {photographers.length > 1 ? "s" : ""}
+              {album.expiresAt && !album.purged && (
+                <> · jusqu'au {day(album.expiresAt)}</>
+              )}
+            </p>
+          </div>
+          <InstallButton
+            tone="morning"
+            labelClass="hidden @min-[560px]:inline"
+            className="shrink-0 landscape-phone:mt-[max(0.5rem,env(safe-area-inset-top))] landscape-phone:mr-4"
+          />
+        </div>
         {photographers.length > 1 && (
           <nav
             aria-label="Photographes"
-            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 landscape-phone:sticky landscape-phone:top-0 landscape-phone:z-10 landscape-phone:mx-0 landscape-phone:mt-0 landscape-phone:bg-grain-paper landscape-phone:pt-[max(0.5rem,env(safe-area-inset-top))] landscape-phone:pb-2"
+            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-3 landscape-phone:sticky landscape-phone:top-0 landscape-phone:z-10 landscape-phone:mx-0 landscape-phone:mt-0 landscape-phone:bg-grain-paper landscape-phone:pt-[max(0.5rem,env(safe-area-inset-top))] landscape-phone:pb-3"
           >
             <Chip active={who === undefined} onClick={() => setWho(undefined)}>
               Tous · {album.photos.length}
@@ -410,7 +422,9 @@ const Viewer = (props: {
           className="max-h-full max-w-full -rotate-[1.5deg]"
           caption={
             <>
-              <span className="truncate text-4xl leading-none font-semibold">
+              {/* Caveat's strokes overhang its box: room inside the clip
+                  for the last letter's tail and the descenders. */}
+              <span className="truncate pr-1.5 pb-1 text-4xl leading-none font-semibold">
                 {p.firstName ?? "?"}
               </span>
               <span className="shrink-0 text-2xl font-semibold text-muted-paper">

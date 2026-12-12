@@ -106,7 +106,7 @@ export class GuestController {
     schema: {
       body: z.object({
         clientId: z.uuid(),
-        shotNumber: z.integer().min(1).max(100),
+        shotNumber: z.integer().min(1),
         capturedAt: z.datetime(),
         full: z.file({ maxBytes: 6_000_000 }),
         album: z.file({ maxBytes: 2_000_000 }),

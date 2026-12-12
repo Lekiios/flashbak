@@ -22,7 +22,11 @@ export const eventEntity = $entity({
     password: z.text().optional(),
     defaultRollSize: db.default(z.integer(), 15),
     birthdayRollSize: db.default(z.integer(), 20),
-    /** Expected guests, the birthday person included (D-009): sets the photo cap. */
+    /**
+     * Expected guests, the birthday person included. Set the photo cap until
+     * 2026-12-12; the cap is now the joined guests' rolls (D-009, revised).
+     * Kept, unused, to need no migration.
+     */
     expectedGuests: db.default(z.integer(), 20),
     sessionStartsAt: z.datetime().optional(),
     sessionEndsAt: z.datetime().optional(),

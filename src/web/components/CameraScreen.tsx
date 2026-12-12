@@ -206,7 +206,7 @@ export const CameraScreen = (props: {
     <main className="fixed inset-0 flex flex-col overflow-hidden bg-grain-ink font-text text-paper select-none landscape-phone:flex-row">
       {/* The printed wrapper of a disposable camera (D-013, A). The install
           button goes with it: hidden on the camera in landscape. */}
-      <div className="shrink-0 landscape-phone:hidden">
+      <div className="@container shrink-0 landscape-phone:hidden">
         <Band className="flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
           <div className="flex min-w-0 flex-col gap-1.5">
             <Wordmark size={30} />
@@ -215,7 +215,9 @@ export const CameraScreen = (props: {
             </span>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <InstallButton />
+            {/* The word only when the band holds it beside the wordmark
+                and its line, unwrapped, and the barcode. */}
+            <InstallButton labelClass="hidden @min-[440px]:inline" />
             <Barcode />
           </div>
         </Band>

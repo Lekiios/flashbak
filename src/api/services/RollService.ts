@@ -4,7 +4,7 @@ import { DateTimeProvider } from "alepha/datetime";
 import { $repository } from "alepha/orm";
 import { ConflictError, ForbiddenError, HttpError } from "alepha/server";
 
-import type { DeviceRow } from "../entities/deviceEntity.ts";
+import { type DeviceRow, deviceEntity } from "../entities/deviceEntity.ts";
 import type { EventRow } from "../entities/eventEntity.ts";
 import { type PhotoRow, photoEntity } from "../entities/photoEntity.ts";
 import { EventService } from "./EventService.ts";
@@ -30,6 +30,7 @@ export interface ShotUpload {
  */
 export class RollService {
   protected readonly photos = $repository(photoEntity);
+  protected readonly devices = $repository(deviceEntity);
   protected readonly events = $inject(EventService);
   /** Late uploads (offline queue, D-005) are still taken this long after the reveal. */
   protected readonly lateUploadMs = 24 * 3_600_000;
@@ -65,6 +66,17 @@ export class RollService {
       device.rollSize ??
       (device.isBirthday ? event.birthdayRollSize : event.defaultRollSize)
     );
+  }
+
+  /**
+   * Most photos the whole event takes (D-009, revised 2026-12-12): exactly
+   * the rolls of every guest who joined, added up, each at its own size
+   * (birthday, or set by the organizer). Nothing on top.
+   */
+  async photoCap(event?: EventRow): Promise<number> {
+    const current = event ?? (await this.events.get());
+    const devices = await this.devices.findMany({});
+    return devices.reduce((sum, d) => sum + this.size(d, current), 0);
   }
 
   /** Every photo received tonight, hidden ones too: the shared roll (F6). */
@@ -170,7 +182,7 @@ export class RollService {
     event: EventRow,
     capturedAt: string,
   ) {
-    if ((await this.photos.count()) >= this.events.photoCap(event)) {
+    if ((await this.photos.count()) >= (await this.photoCap(event))) {
       throw new ConflictError("The event has all its photos");
     }
     const at = Date.parse(capturedAt);
