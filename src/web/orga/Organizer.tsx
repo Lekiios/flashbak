@@ -11,8 +11,12 @@ import { PhotosTab } from "./PhotosTab.tsx";
 import { SettingsTab } from "./SettingsTab.tsx";
 import type { EventView, GuestView, PhotoView } from "./types.ts";
 
-/** Lists and counts refresh this often while the page is on screen (Q21). */
-const POLL_MS = 5_000;
+/**
+ * Lists and counts refresh this often while the page is on screen (Q21), and
+ * at once when it comes back. 15 s, not 5: each refresh reloads every photo
+ * row (D-015, until live signals replace the poll).
+ */
+const POLL_MS = 15_000;
 
 type Tab = "settings" | "guests" | "photos";
 
@@ -69,10 +73,15 @@ const Organizer = () => {
 
   useEffect(() => {
     if (access !== "in") return;
-    const timer = setInterval(() => {
+    const refresh = () => {
       if (!document.hidden) void load().catch(() => undefined);
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(refresh, POLL_MS);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [access, load]);
 
   if (access === "checking") {
