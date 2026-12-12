@@ -74,10 +74,11 @@ export const WindWheel = (props: {
           backgroundPositionY: `${offset}px`,
         }}
       />
+      {/* Printed on the body, like FLASH and APPUIE (D-013). */}
       <span
-        className={`font-display text-xs font-bold tracking-[0.1em] uppercase ${props.wound ? "text-muted-night" : "text-cerise"}`}
+        className={`font-display text-xs leading-none font-bold tracking-[0.12em] uppercase ${props.wound ? "text-muted-night" : "text-cerise"}`}
       >
-        {props.wound ? "Armé" : "Fais tourner ↕"}
+        Tourne ↕
       </span>
     </div>
   );

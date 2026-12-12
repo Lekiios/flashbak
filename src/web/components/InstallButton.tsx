@@ -2,9 +2,11 @@ import { useInject } from "alepha/react";
 import { useState, useSyncExternalStore } from "react";
 
 import { InstallPrompt } from "../InstallPrompt.ts";
+import { buttonClass } from "./ui/Button.tsx";
+import { InstallIcon } from "./ui/icons.tsx";
 
 /**
- * "📲 Installer": puts Flashbak on the home screen (D-007, revised). On
+ * "Installer": puts Flashbak on the home screen (D-007, revised). On
  * Android, Chrome's own dialog; on iPhone, how to do it from the Share menu.
  * Hidden when already installed, or when the browser offers no way.
  */
@@ -27,9 +29,15 @@ export const InstallButton = (props: { className?: string }) => {
           if (way === "prompt") void install.prompt();
           else setHelp(true);
         }}
-        className={`rounded-full border border-amber-400/60 px-3 py-1 text-xs font-bold text-amber-300 ${props.className ?? ""}`}
+        className={buttonClass({
+          variant: "secondary",
+          printed: true,
+          small: true,
+          className: `px-3 ${props.className ?? ""}`,
+        })}
       >
-        📲 Installer
+        <InstallIcon size={18} />
+        Installer
       </button>
       {help && (
         <div
