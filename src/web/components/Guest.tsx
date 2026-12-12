@@ -11,6 +11,8 @@ import { FirstUseScreen } from "./FirstUseScreen.tsx";
 import { LockedScreen } from "./LockedScreen.tsx";
 import { ReadyScreen } from "./ReadyScreen.tsx";
 import { Shell } from "./Shell.tsx";
+import { Button } from "./ui/Button.tsx";
+import { BlockIcon } from "./ui/icons.tsx";
 
 /** How often a guest's page asks for the shared count and its roll. */
 const POLL_MS = 5_000;
@@ -136,18 +138,16 @@ const Guest = () => {
   if (!state && noNetwork) {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Pas de réseau</h1>
-        <p className="mt-3 text-stone-300">
+        <h1 className="font-display text-3xl leading-tight font-extrabold">
+          Pas de réseau
+        </h1>
+        <p className="mt-3 text-muted-night">
           Il faut du réseau la première fois. Approche-toi du Wi-Fi ou active
           les données, puis réessaie.
         </p>
-        <button
-          type="button"
-          onClick={() => location.reload()}
-          className="mt-6 w-full rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
-        >
+        <Button onClick={() => location.reload()} className="mt-6 w-full">
           Réessayer
-        </button>
+        </Button>
       </Shell>
     );
   }
@@ -155,7 +155,7 @@ const Guest = () => {
   if (!state) {
     return (
       <Shell>
-        <p className="animate-pulse text-stone-400">
+        <p className="animate-pulse text-muted-night">
           Chargement de la pellicule…
         </p>
       </Shell>
@@ -165,8 +165,11 @@ const Guest = () => {
   if (state.access === "blocked") {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Appareil bloqué</h1>
-        <p className="mt-3 text-stone-300">
+        <BlockIcon size={44} className="mx-auto text-muted-night" />
+        <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+          Appareil bloqué
+        </h1>
+        <p className="mt-3 text-muted-night">
           L'organisateur a bloqué cet appareil. Va le voir si c'est une erreur.
         </p>
       </Shell>
