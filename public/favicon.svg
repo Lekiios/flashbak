@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- Flashbak: the disposable camera, as in icon-512.png and apple-touch-icon.png. -->
-  <rect width="1024" height="1024" rx="200" fill="#0c0a09"/>
-  <rect x="660" y="290" width="90" height="70" rx="16" fill="#fbbf24"/>
-  <rect x="212" y="330" width="600" height="394" rx="70" fill="#f59e0b"/>
-  <path d="M282 330h460a70 70 0 0 1 70 70v180H212V400a70 70 0 0 1 70-70z" fill="#fbbf24"/>
-  <rect x="262" y="375" width="150" height="80" rx="18" fill="#fafaf9"/>
-  <rect x="690" y="380" width="70" height="50" rx="12" fill="#1c1917"/>
-  <circle cx="540" cy="530" r="150" fill="#1c1917"/>
-  <circle cx="540" cy="530" r="112" fill="#44403c"/>
-  <circle cx="540" cy="530" r="70" fill="#1c1917"/>
-  <circle cx="512" cy="498" r="20" fill="#78716c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- Flashbak's mark (D-013): a cerise flash bolt in an ink rounded square. Same drawing as icon-*.png and apple-touch-icon.png. -->
+  <rect width="48" height="48" rx="11" fill="#15120F"/>
+  <path d="M26.8 10 14.2 26.8H24l-2.8 11.2 12.6-16.8H24z" fill="#FF3D7F"/>
 </svg>
