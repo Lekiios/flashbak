@@ -15,6 +15,11 @@ export interface ButtonStyle {
   printed?: boolean;
   /** Smaller text and padding (still a 48 px target). */
   small?: boolean;
+  /**
+   * Smallest: 40 px drawn, for a corner of the screen (install). The tap
+   * area still reaches 48 px through an invisible margin.
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -49,7 +54,7 @@ export const buttonClass = (style: ButtonStyle = {}) => {
   const tone = style.tone ?? "night";
   const variant = style.variant ?? "primary";
   return [
-    "inline-flex min-h-12 items-center justify-center gap-2 text-center transition-transform duration-100 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40",
+    "inline-flex items-center justify-center gap-2 text-center transition-transform duration-100 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40",
     "focus-visible:outline-2 focus-visible:outline-offset-2",
     tone === "night"
       ? "focus-visible:outline-cerise"
@@ -59,7 +64,11 @@ export const buttonClass = (style: ButtonStyle = {}) => {
     style.printed
       ? "font-display font-bold tracking-[0.08em] uppercase"
       : "font-text font-bold",
-    style.small ? "px-4 py-2 text-sm" : "px-6 py-3 text-lg",
+    style.compact
+      ? "relative min-h-10 px-2.5 py-1 text-xs after:absolute after:-inset-1 after:content-['']"
+      : style.small
+        ? "min-h-12 px-4 py-2 text-sm"
+        : "min-h-12 px-6 py-3 text-lg",
     style.className ?? "",
   ].join(" ");
 };
@@ -69,13 +78,21 @@ export const Button = ({
   tone,
   printed,
   small,
+  compact,
   className,
   type,
   ...rest
 }: ButtonStyle & ButtonHTMLAttributes<HTMLButtonElement>) => (
   <button
     type={type ?? "button"}
-    className={buttonClass({ variant, tone, printed, small, className })}
+    className={buttonClass({
+      variant,
+      tone,
+      printed,
+      small,
+      compact,
+      className,
+    })}
     {...rest}
   />
 );

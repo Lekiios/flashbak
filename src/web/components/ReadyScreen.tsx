@@ -34,7 +34,9 @@ export const ReadyScreen = (props: {
   const full = props.remaining === 0;
 
   return (
-    <Shell>
+    // Before the party and while the roll is at the lab, there is room for
+    // the whole install button.
+    <Shell installLabel={event.phase === "before" || event.phase === "closed"}>
       <h1 className="font-display text-3xl leading-tight font-extrabold">
         Salut {guest?.firstName} !
       </h1>
