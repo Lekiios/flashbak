@@ -5,6 +5,9 @@ import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { statusOf } from "../statusOf.ts";
 import { Shell } from "./Shell.tsx";
+import { Button } from "./ui/Button.tsx";
+import { Field } from "./ui/Field.tsx";
+import { Wordmark } from "./ui/Wordmark.tsx";
 
 /** The public QR code path: one password field, nothing else (Event access). */
 export const LockedScreen = (props: {
@@ -45,16 +48,14 @@ export const LockedScreen = (props: {
 
   return (
     <Shell>
-      <h1 className="text-3xl font-black tracking-tight">Flashbak</h1>
-      <p className="mt-2 text-stone-400">
+      <Wordmark size={44} />
+      <p className="mt-3 text-muted-night">
         L'appareil photo jetable de la soirée
       </p>
       <form onSubmit={submit} className="mt-10 flex flex-col gap-4">
-        <label className="text-left text-sm text-stone-300" htmlFor="password">
-          Mot de passe de la soirée
-        </label>
-        <input
+        <Field
           id="password"
+          label="Mot de passe de la soirée"
           type="text"
           autoComplete="off"
           autoCapitalize="none"
@@ -62,16 +63,11 @@ export const LockedScreen = (props: {
           enterKeyHint="go"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-xl bg-stone-800 px-4 py-4 text-lg outline-none ring-amber-400 focus:ring-2"
         />
-        {message && <p className="text-amber-300">{message}</p>}
-        <button
-          type="submit"
-          disabled={busy || !password.trim()}
-          className="rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950 disabled:opacity-40"
-        >
+        {message && <p className="text-stamp">{message}</p>}
+        <Button type="submit" disabled={busy || !password.trim()}>
           {busy ? "…" : "Entrer"}
-        </button>
+        </Button>
       </form>
     </Shell>
   );
