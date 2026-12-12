@@ -1,3 +1,5 @@
+import { DateTimeProvider } from "alepha/datetime";
+import { useInject } from "alepha/react";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -12,6 +14,13 @@ import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
 import { InstallButton } from "./InstallButton.tsx";
 import { Shell } from "./Shell.tsx";
 import { Shutter } from "./Shutter.tsx";
+import { Band } from "./ui/Band.tsx";
+import { Button } from "./ui/Button.tsx";
+import { DateStamp } from "./ui/DateStamp.tsx";
+import { CameraIcon, CheckIcon, FilmIcon, FlashIcon } from "./ui/icons.tsx";
+import { LcdCounter } from "./ui/LcdCounter.tsx";
+import { Notice } from "./ui/Notice.tsx";
+import { Wordmark } from "./ui/Wordmark.tsx";
 import { WindWheel } from "./WindWheel.tsx";
 
 /**
@@ -72,6 +81,13 @@ export const CameraScreen = (props: {
   const [busy, setBusy] = useState(false);
   const [aspect, setAspect] = useState(3 / 4);
   const [failed, setFailed] = useState(false);
+  const clock = useInject(DateTimeProvider);
+  /** For the date stamp in the viewfinder: kept to the minute. */
+  const [today, setToday] = useState(() => clock.nowMillis());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(clock.nowMillis()), 15_000);
+    return () => clearInterval(timer);
+  }, [clock]);
 
   const { start } = camera;
   useEffect(() => {
@@ -154,20 +170,31 @@ export const CameraScreen = (props: {
     // Exactly one screen high: nothing scrolls, the viewfinder takes what is
     // left. Pinned to the window, not 100dvh, which the installed app
     // measures too tall after a reload.
-    <main className="fixed inset-0 flex flex-col overflow-hidden bg-stone-900 text-stone-100 select-none">
-      <header className="flex shrink-0 items-center justify-between px-5 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="flex flex-col">
-          <span className="text-sm font-black tracking-[0.3em] text-amber-400">
-            FLASHBAK
-          </span>
-          <span className="text-xs text-stone-400" aria-live="polite">
-            🎞️ {props.partyPhotos} photo{props.partyPhotos > 1 ? "s" : ""} ce
-            soir
+    <main className="fixed inset-0 flex flex-col overflow-hidden bg-grain-ink font-text text-paper select-none">
+      {/* The printed wrapper of a disposable camera (D-013, A). */}
+      <Band className="flex items-end justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Wordmark size={30} />
+          <span className="font-display text-[13px] leading-none font-bold tracking-[0.12em] uppercase">
+            {props.size} poses · flash inclus
           </span>
         </div>
-        <InstallButton />
-        <Counter remaining={props.remaining} size={props.size} />
-      </header>
+        <div className="flex shrink-0 items-center gap-3">
+          <InstallButton />
+          <Barcode />
+        </div>
+      </Band>
+
+      <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-3">
+        <span
+          className="flex items-center gap-2 text-sm text-muted-night"
+          aria-live="polite"
+        >
+          <FilmIcon size={18} />
+          {props.partyPhotos} photo{props.partyPhotos > 1 ? "s" : ""} ce soir
+        </span>
+        <LcdCounter remaining={props.remaining} size={props.size} />
+      </div>
 
       <div
         className="flex min-h-0 flex-1 items-center justify-center px-5 py-3"
@@ -175,7 +202,7 @@ export const CameraScreen = (props: {
       >
         {/* As large as fits, both ways, at the camera's own shape. */}
         <div
-          className="relative overflow-hidden rounded-2xl border-4 border-stone-950 bg-black shadow-inner"
+          className="relative overflow-hidden rounded-[14px] border-4 border-black bg-black"
           style={{
             aspectRatio: String(aspect),
             width: `min(100cqw, 100cqh * ${aspect})`,
@@ -199,56 +226,77 @@ export const CameraScreen = (props: {
               onStart={start}
             />
           )}
+          {live && (
+            // Today's date, as a film camera prints it: on screen only, the
+            // photo itself stays clean (B9).
+            <DateStamp
+              at={new Date(today)}
+              className="absolute bottom-2.5 left-3"
+            />
+          )}
           {live && !wound && !busy && (
-            <div className="absolute inset-x-0 bottom-3 text-center text-sm text-amber-200 drop-shadow">
-              Fais tourner la molette pour la photo suivante
+            <div className="absolute inset-x-3 bottom-10 text-center">
+              <span className="inline-block rounded-sm bg-ink/75 px-2.5 py-1 text-sm text-paper">
+                Fais tourner la molette pour la photo suivante
+              </span>
             </div>
           )}
         </div>
       </div>
 
       {failed && (
-        <p className="shrink-0 px-5 text-center text-sm text-amber-300">
+        <p className="shrink-0 px-5 text-center text-sm text-stamp">
           La photo n'est pas partie, réessaie.
         </p>
       )}
       <p
-        className="h-5 shrink-0 px-5 text-center text-xs text-stone-400"
+        className="flex h-5 shrink-0 items-center justify-center gap-1.5 px-5 text-center text-xs text-muted-night"
         aria-live="polite"
       >
         {props.lastSent !== undefined ? (
-          <span className="text-emerald-400">
-            Photo n°{props.lastSent} au labo ✓
-          </span>
+          <>
+            <CheckIcon size={16} className="text-ok" />
+            Photo n°{props.lastSent} au labo
+          </>
         ) : props.offline && props.pending > 0 ? (
-          `Hors ligne : ${props.pending} photo${props.pending > 1 ? "s" : ""} gardée${props.pending > 1 ? "s" : ""} sur ton téléphone, envoi au retour du réseau`
+          <span className="text-stamp">
+            {`Hors ligne : ${props.pending} photo${props.pending > 1 ? "s" : ""} gardée${props.pending > 1 ? "s" : ""} sur ton téléphone, envoi au retour du réseau`}
+          </span>
         ) : props.offline ? (
-          "Hors ligne : tu peux continuer à photographier"
+          <span className="text-stamp">
+            Hors ligne : tu peux continuer à photographier
+          </span>
         ) : props.pending > 0 ? (
           `${props.pending} photo${props.pending > 1 ? "s" : ""} en route vers le labo…`
         ) : null}
       </p>
 
-      <footer className="flex shrink-0 items-end justify-between px-8 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          onClick={() => setFlashOn((on) => !on)}
-          aria-pressed={flashOn}
-          aria-label={flashOn ? "Flash activé" : "Flash désactivé"}
-          className={`mb-5 h-14 w-14 rounded-full border-2 text-2xl ${
-            flashOn
-              ? "border-amber-400 text-amber-300"
-              : "border-stone-600 text-stone-600"
-          }`}
-        >
-          ⚡
-        </button>
-        <Shutter
-          disabled={!ready}
-          onPrime={prime}
-          onShoot={() => void shoot()}
-          onRelease={release}
-        />
+      <footer className="flex shrink-0 items-end justify-between px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setFlashOn((on) => !on)}
+            aria-pressed={flashOn}
+            aria-label={flashOn ? "Flash activé" : "Flash désactivé"}
+            className={`flex h-14 w-14 items-center justify-center rounded-full border-2 transition-transform duration-100 active:scale-90 ${
+              flashOn
+                ? "border-cerise text-cerise"
+                : "border-line text-muted-night/60"
+            }`}
+          >
+            <FlashIcon />
+          </button>
+          <PrintedLabel>Flash</PrintedLabel>
+        </div>
+        <div className="flex flex-col items-center gap-2">
+          <Shutter
+            disabled={!ready}
+            onPrime={prime}
+            onShoot={() => void shoot()}
+            onRelease={release}
+          />
+          <PrintedLabel>Appuie</PrintedLabel>
+        </div>
         <WindWheel
           wound={wound}
           sounds={sounds}
@@ -266,89 +314,101 @@ export const CameraScreen = (props: {
   );
 };
 
-/** The shots left, in a little window like the film counter (F2). */
-const Counter = (props: { remaining: number; size: number }) => (
-  <div
-    className="flex items-baseline gap-1 rounded-md border-2 border-stone-950 bg-stone-950 px-3 py-1"
-    aria-label={`${props.remaining} poses restantes sur ${props.size}`}
+/** A label printed on the camera's body, under its control. */
+const PrintedLabel = (props: { children: string }) => (
+  <span className="font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-night uppercase">
+    {props.children}
+  </span>
+);
+
+/** The barcode printed on the wrapper: decoration only. */
+const Barcode = () => (
+  <svg
+    width="52"
+    height="28"
+    viewBox="0 0 64 30"
+    aria-hidden="true"
+    className="fill-ink"
   >
-    <span className="font-mono text-2xl font-bold tabular-nums text-amber-400">
-      {String(props.remaining).padStart(2, "0")}
-    </span>
-    <span className="text-xs text-stone-500">/{props.size}</span>
-  </div>
+    {[
+      [0, 3],
+      [5, 1.5],
+      [9, 4],
+      [15, 1.5],
+      [19, 2],
+      [24, 4],
+      [30, 1.5],
+      [34, 3],
+      [40, 1.5],
+      [44, 4],
+      [50, 2],
+      [55, 1.5],
+      [59, 5],
+    ].map(([x, w]) => (
+      <rect key={x} x={x} width={w} height="30" />
+    ))}
+  </svg>
 );
 
 /** Said before the browser's own prompt, so the guest knows to accept (F2). */
 const IntroOverlay = (props: { starting: boolean; onStart: () => void }) => (
-  <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
-    <p className="text-4xl">📷</p>
-    <p className="text-stone-300">
+  <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-6 text-center">
+    <CameraIcon size={44} className="text-muted-night" />
+    <p className="text-muted-night">
       Ton navigateur va te demander la caméra : appuie sur{" "}
-      <strong>Autoriser</strong>.
+      <strong className="text-paper">Autoriser</strong>.
     </p>
-    <button
-      type="button"
-      onClick={props.onStart}
-      disabled={props.starting}
-      className="rounded-xl bg-amber-400 px-6 py-4 text-lg font-bold text-stone-950 disabled:opacity-40"
-    >
+    <Button printed onClick={props.onStart} disabled={props.starting}>
       {props.starting ? "…" : "Ouvrir l'appareil"}
-    </button>
+    </Button>
   </div>
 );
 
 const DeniedScreen = (props: { onRetry: () => void }) => (
   <Shell>
-    <h1 className="text-2xl font-bold">La caméra est bloquée</h1>
-    <p className="mt-3 text-stone-300">
+    <CameraIcon size={44} className="mx-auto text-muted-night" />
+    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+      La caméra est bloquée
+    </h1>
+    <p className="mt-3 text-muted-night">
       Flashbak a besoin de ta caméra pour prendre les photos. Pour l'autoriser :
     </p>
-    <div className="mt-5 space-y-3 text-left text-sm text-stone-300">
-      <p className="rounded-xl bg-stone-900 p-4">
-        <strong className="text-stone-100">iPhone (Safari)</strong> : touche{" "}
-        <strong>aA</strong> dans la barre d'adresse → Réglages du site web →
-        Caméra → <strong>Autoriser</strong>, puis recharge la page.
-      </p>
-      <p className="rounded-xl bg-stone-900 p-4">
-        <strong className="text-stone-100">Android (Chrome)</strong> : touche le
+    <div className="mt-5 space-y-3">
+      <Notice>
+        <strong className="text-paper">iPhone (Safari)</strong> : touche{" "}
+        <strong className="text-paper">aA</strong> dans la barre d'adresse →
+        Réglages du site web → Caméra →{" "}
+        <strong className="text-paper">Autoriser</strong>, puis recharge la
+        page.
+      </Notice>
+      <Notice>
+        <strong className="text-paper">Android (Chrome)</strong> : touche le
         cadenas ou les réglages à gauche de l'adresse → Autorisations → Caméra →{" "}
-        <strong>Autoriser</strong>.
-      </p>
+        <strong className="text-paper">Autoriser</strong>.
+      </Notice>
     </div>
-    <div className="mt-6 flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={props.onRetry}
-        className="rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
-      >
-        Réessayer
-      </button>
-      <button
-        type="button"
-        onClick={() => location.reload()}
-        className="text-sm text-stone-400 underline"
-      >
+    <div className="mt-6 flex flex-col gap-2">
+      <Button onClick={props.onRetry}>Réessayer</Button>
+      <Button variant="quiet" small onClick={() => location.reload()}>
         Recharger la page
-      </button>
+      </Button>
     </div>
   </Shell>
 );
 
 const UnavailableScreen = (props: { onRetry: () => void }) => (
   <Shell>
-    <h1 className="text-2xl font-bold">Pas de caméra</h1>
-    <p className="mt-3 text-stone-300">
+    <CameraIcon size={44} className="mx-auto text-muted-night" />
+    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+      Pas de caméra
+    </h1>
+    <p className="mt-3 text-muted-night">
       {window.isSecureContext
         ? "La caméra est introuvable ou déjà utilisée. Ferme les autres apps qui filment, puis réessaie."
         : "Ouvre le lien d'invitation en https, la caméra n'est pas disponible autrement."}
     </p>
-    <button
-      type="button"
-      onClick={props.onRetry}
-      className="mt-6 w-full rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
-    >
+    <Button onClick={props.onRetry} className="mt-6 w-full">
       Réessayer
-    </button>
+    </Button>
   </Shell>
 );
