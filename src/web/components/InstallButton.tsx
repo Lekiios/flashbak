@@ -2,15 +2,24 @@ import { useInject } from "alepha/react";
 import { useState, useSyncExternalStore } from "react";
 
 import { InstallPrompt } from "../InstallPrompt.ts";
-import { Button, buttonClass } from "./ui/Button.tsx";
+import { Button, buttonClass, type Tone } from "./ui/Button.tsx";
 import { InstallIcon } from "./ui/icons.tsx";
 
 /**
  * "Installer": puts Flashbak on the home screen (D-007, revised). On
  * Android, Chrome's own dialog; on iPhone, how to do it from the Share menu.
  * Hidden when already installed, or when the browser offers no way.
+ *
+ * Compact, and only the icon where there is no room for the word: each
+ * screen says when the label shows with `labelClass` (hidden by default),
+ * usually a container query on the nearest `@container`.
  */
-export const InstallButton = (props: { className?: string }) => {
+export const InstallButton = (props: {
+  className?: string;
+  tone?: Tone;
+  /** Classes of the label, e.g. "hidden @min-[440px]:inline". */
+  labelClass?: string;
+}) => {
   const install = useInject(InstallPrompt);
   const way = useSyncExternalStore(
     install.subscribe,
@@ -29,15 +38,17 @@ export const InstallButton = (props: { className?: string }) => {
           if (way === "prompt") void install.prompt();
           else setHelp(true);
         }}
+        aria-label="Installer Flashbak"
         className={buttonClass({
           variant: "secondary",
+          tone: props.tone,
           printed: true,
-          small: true,
-          className: `px-3 ${props.className ?? ""}`,
+          compact: true,
+          className: props.className,
         })}
       >
         <InstallIcon size={18} />
-        Installer
+        <span className={props.labelClass ?? "hidden"}>Installer</span>
       </button>
       {help && (
         <div

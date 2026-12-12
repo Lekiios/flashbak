@@ -16,9 +16,6 @@ const SECONDARY = buttonClass({
   className: "px-3",
 });
 
-/** The most poses a roll can have (the API refuses more). */
-const MAX_ROLL = 50;
-
 /** Who takes part, live: shots taken and left, last shot (Q21), and the controls (Q20, Q23). */
 export const GuestsTab = (props: {
   guests: GuestView[];
@@ -115,7 +112,7 @@ export const GuestsTab = (props: {
               <button
                 type="button"
                 onClick={() => void update(g.id, { rollSize: g.size + 1 })}
-                disabled={busy === g.id || g.size >= MAX_ROLL}
+                disabled={busy === g.id}
                 className={SECONDARY}
                 aria-label="Une pose de plus"
               >

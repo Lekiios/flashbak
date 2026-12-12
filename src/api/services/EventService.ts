@@ -142,16 +142,6 @@ export class EventService {
     return await this.events.create({ id: EVENT_ID, resetAt });
   }
 
-  /**
-   * Most photos the whole event takes (D-009, Q23): every guest's roll, the
-   * birthday person's bigger one, plus 10 %. 19 × 15 + 20 → 336. Integer math: 380 × 1.1 in floats is 418.00…06.
-   */
-  photoCap(event: EventRow): number {
-    const others =
-      Math.max(0, event.expectedGuests - 1) * event.defaultRollSize;
-    return Math.ceil(((others + event.birthdayRollSize) * 11) / 10);
-  }
-
   async checkPassword(password: string): Promise<boolean> {
     const event = await this.get();
     if (!event.passwordHash) return false;

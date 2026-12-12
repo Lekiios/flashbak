@@ -19,15 +19,37 @@ const variants = {
 export const Shell = (props: {
   children: ReactNode;
   install?: boolean;
+  /**
+   * The install button with its word upright at any width (the screens
+   * before and after the party, where there is room). Sideways, only once
+   * the column leaves it the margin.
+   */
+  installLabel?: boolean;
   variant?: keyof typeof variants;
 }) => (
   <main
-    className={`fixed inset-0 overflow-y-auto overscroll-contain text-center font-text ${variants[props.variant ?? "night"]}`}
+    className={`@container fixed inset-0 overflow-y-auto overscroll-contain text-center font-text ${variants[props.variant ?? "night"]}`}
   >
     {props.install !== false && (
-      <InstallButton className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] landscape-phone:top-[max(0.75rem,env(safe-area-inset-top))]" />
+      // In the corner through a wrapper: the compact button is itself
+      // `relative`, for its 48 px tap area.
+      <div className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] z-10 landscape-phone:top-[max(0.75rem,env(safe-area-inset-top))]">
+        {/* The word upright with installLabel, otherwise only once the
+            column leaves it room in the margin. */}
+        <InstallButton
+          labelClass={
+            props.installLabel
+              ? "landscape-phone:hidden landscape-phone:@min-[720px]:inline"
+              : "hidden @min-[720px]:inline"
+          }
+        />
+      </div>
     )}
-    <div className="flex min-h-full flex-col items-center justify-center px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] landscape-phone:pt-[max(1rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.5rem,env(safe-area-inset-right))] landscape-phone:pb-[max(1rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.5rem,env(safe-area-inset-left))]">
+    {/* Upright, the top padding clears the install button, should the
+        content be tall enough to reach it. */}
+    <div
+      className={`flex min-h-full flex-col items-center justify-center px-6 ${props.install !== false ? "pt-[max(4rem,calc(env(safe-area-inset-top)+3rem))]" : "pt-[max(2.5rem,env(safe-area-inset-top))]"} pb-[max(2.5rem,env(safe-area-inset-bottom))] landscape-phone:pt-[max(1rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.5rem,env(safe-area-inset-right))] landscape-phone:pb-[max(1rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.5rem,env(safe-area-inset-left))]`}
+    >
       <div className="w-full max-w-sm landscape-phone:max-w-md">
         {props.children}
       </div>

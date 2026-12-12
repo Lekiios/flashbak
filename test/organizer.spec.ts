@@ -221,6 +221,34 @@ describe("event settings (Q20, Q24)", () => {
     });
     expect((await t.state(phone)).guest?.roll.size).toBe(20);
   });
+
+  it("gives as many poses as the organizer wants, no cap", async () => {
+    const t = await setup();
+    const phone = await t.join("Léa");
+    await t.settings({ defaultRollSize: 120, birthdayRollSize: 200 });
+    expect((await t.state(phone)).guest?.roll.size).toBe(120);
+
+    const [lea] = await t.guests();
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: lea.id },
+      body: { rollSize: 500 },
+    });
+    expect((await t.state(phone)).guest?.roll.size).toBe(500);
+
+    // A long roll's late shots are numbered past 100.
+    const res = await t.guest.uploadShot.fetch({
+      body: {
+        clientId: crypto.randomUUID(),
+        shotNumber: 150,
+        capturedAt: at(-60_000),
+        full: jpeg("full.jpg"),
+        album: jpeg("album.jpg"),
+      },
+      headers: phone.headers(),
+    });
+    expect(res.data.roll).toEqual({ size: 500, used: 1, remaining: 499 });
+  });
 });
 
 describe("participants (Q21)", () => {
@@ -266,33 +294,31 @@ describe("abuse controls (Q23)", () => {
     expect((await t.state(phone)).access).toBe("blocked");
   });
 
-  it("stops the whole event at its photo cap", async () => {
+  it("caps the whole event at every joined guest's roll, added up", async () => {
     const t = await setup();
-    // One guest, the birthday roll of 2: cap = ceil(2 × 1.1) = 3.
-    await t.settings({ expectedGuests: 1, birthdayRollSize: 2 });
-    expect(
-      (await t.admin.getEvent.fetch({ headers: token })).data.photoCap,
-    ).toBe(3);
-    // 24 × 15 + 20 = 380, + 10 % = 418 exactly (not 419 from float rounding).
-    await t.settings({
-      expectedGuests: 25,
-      defaultRollSize: 15,
-      birthdayRollSize: 20,
+    const cap = async () =>
+      (await t.admin.getEvent.fetch({ headers: token })).data.photoCap;
+    expect(await cap()).toBe(0);
+
+    // The default roll is 5 in setup(); the expected guests count no more.
+    await t.settings({ expectedGuests: 50, birthdayRollSize: 20 });
+    await t.join("Léa");
+    await t.join("Max");
+    expect(await cap()).toBe(10);
+
+    const [first, second] = await t.guests();
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: first.id },
+      body: { isBirthday: true },
     });
-    expect(
-      (await t.admin.getEvent.fetch({ headers: token })).data.photoCap,
-    ).toBe(418);
-    await t.settings({
-      expectedGuests: 1,
-      defaultRollSize: 5,
-      birthdayRollSize: 2,
+    expect(await cap()).toBe(25);
+    await t.admin.updateGuest.fetch({
+      headers: token,
+      params: { id: second.id },
+      body: { rollSize: 8 },
     });
-    const a = await t.join("Léa");
-    const b = await t.join("Max");
-    await t.shoot(a);
-    await t.shoot(a);
-    await t.shoot(b);
-    expect(await statusOf(t.shoot(b))).toBe(409);
+    expect(await cap()).toBe(28);
   });
 
   it("refuses two shots of one phone closer than a wind of the wheel", async () => {

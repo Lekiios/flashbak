@@ -40,7 +40,6 @@ export const SettingsTab = (props: {
   const [reveal, setReveal] = useState(toLocalInput(e.revealAt));
   const [roll, setRoll] = useState(e.defaultRollSize);
   const [birthday, setBirthday] = useState(e.birthdayRollSize);
-  const [expected, setExpected] = useState(e.expectedGuests);
   const [retention, setRetention] = useState(e.retentionDays);
   const [message, setMessage] = useState("");
   /** A request is on its way: every action waits, so nothing is sent twice. */
@@ -55,7 +54,6 @@ export const SettingsTab = (props: {
     setReveal(toLocalInput(next.revealAt));
     setRoll(next.defaultRollSize);
     setBirthday(next.birthdayRollSize);
-    setExpected(next.expectedGuests);
     setRetention(next.retentionDays);
   };
 
@@ -90,7 +88,6 @@ export const SettingsTab = (props: {
     reveal !== toLocalInput(e.revealAt) ||
     roll !== e.defaultRollSize ||
     birthday !== e.birthdayRollSize ||
-    expected !== e.expectedGuests ||
     retention !== e.retentionDays;
 
   const isOpen = e.phase === "open";
@@ -141,7 +138,6 @@ export const SettingsTab = (props: {
       revealAt: fromLocalInput(reveal),
       defaultRollSize: roll,
       birthdayRollSize: birthday,
-      expectedGuests: expected,
       retentionDays: retention,
     });
   };
@@ -314,13 +310,12 @@ export const SettingsTab = (props: {
           value={reveal}
           onChange={setReveal}
         />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Label text="Pellicule">
             <input
               className={field}
               type="number"
               min={1}
-              max={50}
               value={roll}
               onChange={(v) => setRoll(Number(v.target.value))}
             />
@@ -330,25 +325,14 @@ export const SettingsTab = (props: {
               className={field}
               type="number"
               min={1}
-              max={50}
               value={birthday}
               onChange={(v) => setBirthday(Number(v.target.value))}
             />
           </Label>
-          <Label text="Invités">
-            <input
-              className={field}
-              type="number"
-              min={1}
-              max={200}
-              value={expected}
-              onChange={(v) => setExpected(Number(v.target.value))}
-            />
-          </Label>
         </div>
         <p className="text-xs text-muted-night">
-          Plafond de la soirée : {e.photoCap} photos (invités × pellicule, +10
-          %).
+          Plafond de la soirée : {e.photoCap} photos (les pellicules de tous les
+          invités).
         </p>
         <Label text="Conservation de l'album (jours après la révélation)">
           <input
