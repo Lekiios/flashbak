@@ -5,6 +5,9 @@ import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { profileError } from "../profileError.ts";
 import { Shell } from "./Shell.tsx";
+import { Button } from "./ui/Button.tsx";
+import { Field } from "./ui/Field.tsx";
+import { LcdCounter } from "./ui/LcdCounter.tsx";
 
 const time = (iso?: string) =>
   iso
@@ -32,29 +35,33 @@ export const ReadyScreen = (props: {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold">Salut {guest?.firstName} !</h1>
+      <h1 className="font-display text-3xl leading-tight font-extrabold">
+        Salut {guest?.firstName} !
+      </h1>
       {roll && event.phase !== "revealed" && (
-        <p className="mt-6 text-5xl font-bold tabular-nums text-amber-400">
-          {props.remaining}
-          <span className="block text-base font-normal text-stone-400">
-            {props.remaining > 1 ? "poses restantes" : "pose restante"} sur{" "}
-            {roll.size}
+        <div className="mt-8 flex flex-col items-center gap-3 landscape-phone:mt-4">
+          <LcdCounter remaining={props.remaining} size={roll.size} large />
+          <span
+            className="font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-night uppercase"
+            aria-hidden="true"
+          >
+            {props.remaining > 1 ? "poses restantes" : "pose restante"}
           </span>
-        </p>
+        </div>
       )}
-      <p className="mt-4 text-stone-300">
+      <p className="mt-6 text-muted-night landscape-phone:mt-4">
         {event.phase === "before" &&
           `Les photos commencent ${time(event.sessionStartsAt) ?? "bientôt"}.`}
         {event.phase === "open" &&
           (full
             ? "Pellicule terminée ! Elle part au labo, rendez-vous au développement."
-            : "Ton appareil photo est prêt. 📷")}
+            : "Ton appareil photo est prêt.")}
         {event.phase === "closed" &&
           `Ta pellicule est au labo. Développement ${time(event.revealAt) ?? "demain matin"} !`}
         {event.phase === "revealed" && "L'album est développé !"}
       </p>
       {props.pending > 0 && (
-        <p className="mt-4 text-sm text-stone-400">
+        <p className="mt-4 text-sm text-muted-night landscape-phone:mt-2">
           {props.pending} photo{props.pending > 1 ? "s" : ""} en route vers le
           labo… Si tu fermes la page, rien n'est perdu : rouvre-la plus tard
           pour finir l'envoi.
@@ -85,13 +92,14 @@ const NameChange = (props: {
 
   if (!open) {
     return (
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        small
         onClick={() => setOpen(true)}
-        className="mt-10 text-sm text-stone-500 underline"
+        className="mt-10 landscape-phone:mt-5"
       >
         Changer mon prénom
-      </button>
+      </Button>
     );
   }
 
@@ -116,27 +124,23 @@ const NameChange = (props: {
   };
 
   return (
-    <form onSubmit={submit} className="mt-10 flex flex-col gap-3 text-left">
-      <label className="text-sm text-stone-300" htmlFor="newFirstName">
-        Ton prénom, sous chacune de tes photos
-      </label>
-      <input
+    <form
+      onSubmit={submit}
+      className="mt-10 flex flex-col gap-4 text-left landscape-phone:mt-5 landscape-phone:gap-3"
+    >
+      <Field
         id="newFirstName"
+        label="Ton prénom, sous chacune de tes photos"
         autoComplete="given-name"
         maxLength={40}
         enterKeyHint="done"
         value={firstName}
         onChange={(e) => setFirstName(e.target.value)}
-        className="rounded-xl bg-stone-800 px-4 py-4 text-lg outline-none ring-amber-400 focus:ring-2"
       />
-      {message && <p className="text-amber-300">{message}</p>}
-      <button
-        type="submit"
-        disabled={busy || !firstName.trim()}
-        className="rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950 disabled:opacity-40"
-      >
+      {message && <p className="text-stamp">{message}</p>}
+      <Button type="submit" disabled={busy || !firstName.trim()}>
         {busy ? "…" : "Enregistrer"}
-      </button>
+      </Button>
     </form>
   );
 };

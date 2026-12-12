@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 
+import { Button } from "../components/ui/Button.tsx";
+import { inputClass } from "../components/ui/Field.tsx";
 export interface ConfirmOptions {
   title: string;
   message?: string;
@@ -46,28 +48,32 @@ export const useConfirm = () => {
 
   const dialog = pending && (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={pending.title}
     >
       <form
-        className="w-full max-w-sm space-y-4 rounded-2xl bg-stone-900 p-5 text-stone-100"
+        className="w-full max-w-sm space-y-4 rounded-md border-2 border-line bg-grain-ink p-5 text-left font-text text-paper"
         onSubmit={(event) => {
           event.preventDefault();
           if (ready) close(true);
         }}
       >
-        <h2 className="text-lg font-bold">{pending.title}</h2>
+        <h2 className="font-display text-xl leading-tight font-extrabold">
+          {pending.title}
+        </h2>
         {pending.message && (
-          <p className="text-sm text-stone-300">{pending.message}</p>
+          <p className="text-sm leading-relaxed text-muted-night">
+            {pending.message}
+          </p>
         )}
         {pending.typeWord && (
           // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- the control is the child
-          <label className="block space-y-1 text-sm text-stone-300">
+          <label className="block space-y-2 text-sm text-muted-night">
             <span>Tape {pending.typeWord} pour confirmer</span>
             <input
-              className="w-full rounded-lg bg-stone-800 px-3 py-3 text-base uppercase outline-none ring-amber-400 focus:ring-2"
+              className={inputClass("uppercase")}
               value={typed}
               autoCapitalize="characters"
               autoComplete="off"
@@ -77,24 +83,17 @@ export const useConfirm = () => {
           </label>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => close(false)}
-            className="rounded-lg bg-stone-800 py-3"
-          >
+          <Button variant="secondary" small onClick={() => close(false)}>
             Annuler
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            small
+            variant={pending.danger ? "danger" : "primary"}
             disabled={!ready}
-            className={`rounded-lg py-3 font-bold disabled:opacity-40 ${
-              pending.danger
-                ? "bg-red-700 text-red-50"
-                : "bg-amber-400 text-stone-950"
-            }`}
           >
             {pending.confirmLabel}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

@@ -15,7 +15,7 @@ import { MemoryShotStore, openShotStore } from "./shotStore.ts";
 /** A timer on top of load, online and visibility (D-005). */
 const RETRY_EVERY_MS = 30_000;
 
-/** Shared with the service worker (public/sw.js). */
+/** Shared with the service worker (public/sync-worker.js). */
 export const SYNC_TAG = "flashbak-upload";
 
 const asFile = (blob: Blob, name: string) =>

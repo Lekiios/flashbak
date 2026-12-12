@@ -62,12 +62,12 @@ const setup = async () => {
     sessionStartsAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
   });
 
-  const join = async (firstName: string) => {
+  const join = async (firstName: string, email?: string) => {
     const phone = new Browser();
     const res = await guest.unlock.fetch({ body: { password: "soiree-2027" } });
     phone.keep(res.raw);
     await guest.updateProfile.fetch({
-      body: { firstName },
+      body: { firstName, email },
       headers: phone.headers(),
     });
     return phone;
@@ -237,6 +237,18 @@ describe("participants (Q21)", () => {
       ["Max", 0, 5],
     ]);
     expect(guests[0].lastShotAt).toBeDefined();
+  });
+
+  it("shows each guest's email as typed, to check it for mistakes", async () => {
+    const t = await setup();
+    await t.join("Léa", "lea@exemple.fr");
+    await t.join("Max");
+
+    const email = new Map(
+      (await t.guests()).map((g) => [g.firstName, g.email]),
+    );
+    expect(email.get("Léa")).toBe("lea@exemple.fr");
+    expect(email.get("Max")).toBeUndefined();
   });
 });
 

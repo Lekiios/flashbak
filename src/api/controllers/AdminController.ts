@@ -65,6 +65,8 @@ export class AdminController {
   protected readonly guestView = z.object({
     id: z.uuid(),
     firstName: z.text().optional(),
+    /** As the guest typed it, for the organizer to spot a typo. */
+    email: z.text().optional(),
     isBirthday: z.boolean(),
     blocked: z.boolean(),
     rollSize: z.integer().optional(),

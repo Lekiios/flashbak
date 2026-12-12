@@ -5,6 +5,10 @@ import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { profileError } from "../profileError.ts";
 import { Shell } from "./Shell.tsx";
+import { Button } from "./ui/Button.tsx";
+import { Field } from "./ui/Field.tsx";
+import { CameraIcon } from "./ui/icons.tsx";
+import { Notice } from "./ui/Notice.tsx";
 
 /** First use only (F1, F10, Privacy): a first name, an optional email, the notice. */
 export const FirstUseScreen = (props: {
@@ -36,53 +40,46 @@ export const FirstUseScreen = (props: {
 
   return (
     <Shell>
-      <h1 className="text-2xl font-bold">Avant la première photo</h1>
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-4 text-left">
-        <label className="text-sm text-stone-300" htmlFor="firstName">
-          Ton prénom
-        </label>
-        <input
+      <h1 className="font-display text-3xl leading-tight font-extrabold">
+        Avant la première photo
+      </h1>
+      <form
+        onSubmit={submit}
+        className="mt-8 flex flex-col gap-5 text-left landscape-phone:mt-4 landscape-phone:gap-3"
+      >
+        <Field
           id="firstName"
+          label="Ton prénom"
           autoComplete="given-name"
           maxLength={40}
           enterKeyHint="next"
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
-          className="rounded-xl bg-stone-800 px-4 py-4 text-lg outline-none ring-amber-400 focus:ring-2"
         />
-        <label className="mt-2 text-sm text-stone-300" htmlFor="email">
-          Ton email{" "}
-          <span className="text-stone-500">
-            (facultatif, pour recevoir l'album)
-          </span>
-        </label>
-        <input
+        <Field
           id="email"
+          label="Ton email"
+          hint="(facultatif, pour recevoir l'album)"
           type="email"
           inputMode="email"
           autoComplete="email"
           enterKeyHint="go"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="rounded-xl bg-stone-800 px-4 py-4 text-lg outline-none ring-amber-400 focus:ring-2"
         />
-        <p className="mt-2 rounded-xl bg-stone-900 p-4 text-sm leading-relaxed text-stone-300">
-          📷 Pas d'aperçu : tes photos partent au labo. Demain matin, elles
-          seront partagées avec tous les invités de la soirée, avec ton prénom
-          sous chacune.
-        </p>
-        <p className="text-sm text-stone-400">
+        <Notice icon={<CameraIcon size={20} />}>
+          Pas d'aperçu : tes photos partent au labo. Demain matin, elles seront
+          partagées avec tous les invités de la soirée, avec ton prénom sous
+          chacune.
+        </Notice>
+        <p className="text-sm text-muted-night">
           Ensuite, ton navigateur te demandera la caméra : appuie sur{" "}
-          <strong>Autoriser</strong>.
+          <strong className="text-paper">Autoriser</strong>.
         </p>
-        {message && <p className="text-amber-300">{message}</p>}
-        <button
-          type="submit"
-          disabled={busy || !firstName.trim()}
-          className="mt-2 rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950 disabled:opacity-40"
-        >
+        {message && <p className="text-stamp">{message}</p>}
+        <Button type="submit" disabled={busy || !firstName.trim()}>
           {busy ? "…" : "C'est parti"}
-        </button>
+        </Button>
       </form>
     </Shell>
   );

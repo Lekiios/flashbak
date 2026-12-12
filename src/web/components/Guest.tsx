@@ -5,13 +5,14 @@ import type { GuestController } from "../../api/controllers/GuestController.ts";
 import type { GuestState } from "../../api/schemas/guestStateSchema.ts";
 import { useShotQueue } from "../camera/useShotQueue.ts";
 import { recall, remember } from "../lastState.ts";
-import { registerServiceWorker } from "../serviceWorker.ts";
 import { AlbumScreen } from "./AlbumScreen.tsx";
 import { CameraScreen } from "./CameraScreen.tsx";
 import { FirstUseScreen } from "./FirstUseScreen.tsx";
 import { LockedScreen } from "./LockedScreen.tsx";
 import { ReadyScreen } from "./ReadyScreen.tsx";
 import { Shell } from "./Shell.tsx";
+import { Button } from "./ui/Button.tsx";
+import { BlockIcon } from "./ui/icons.tsx";
 
 /** How often a guest's page asks for the shared count and its roll. */
 const POLL_MS = 5_000;
@@ -45,8 +46,6 @@ const Guest = () => {
     if (state) remember(state);
   }, [state]);
 
-  useEffect(() => registerServiceWorker(), []);
-
   // "Photo n°3 au labo ✓" for a moment after the server confirms it (Q16).
   useEffect(() => {
     if (lastSent === undefined) return;
@@ -75,15 +74,24 @@ const Guest = () => {
   });
 
   // Every few seconds while the page is on screen: the party's photo count
-  // (F6), and the organizer's changes to the roll or the session (F9).
-  const isGuest = state?.access === "guest";
+  // (F6), and the organizer's changes to the roll, the session or the block
+  // (F9). A blocked phone keeps asking too, so an unblock shows without
+  // reopening the app; and coming back to the page asks at once.
+  const watched = state?.access === "guest" || state?.access === "blocked";
   useEffect(() => {
-    if (!isGuest) return;
+    if (!watched) return;
     const timer = setInterval(() => {
       if (!document.hidden) refresh();
     }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [isGuest]);
+    const onVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [watched]);
 
   useEffect(() => {
     const run = async () => {
@@ -130,18 +138,19 @@ const Guest = () => {
   if (!state && noNetwork) {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Pas de réseau</h1>
-        <p className="mt-3 text-stone-300">
+        <h1 className="font-display text-3xl leading-tight font-extrabold">
+          Pas de réseau
+        </h1>
+        <p className="mt-3 text-muted-night landscape-phone:mt-2">
           Il faut du réseau la première fois. Approche-toi du Wi-Fi ou active
           les données, puis réessaie.
         </p>
-        <button
-          type="button"
+        <Button
           onClick={() => location.reload()}
-          className="mt-6 w-full rounded-xl bg-amber-400 py-4 text-lg font-bold text-stone-950"
+          className="mt-6 w-full landscape-phone:mt-4"
         >
           Réessayer
-        </button>
+        </Button>
       </Shell>
     );
   }
@@ -149,7 +158,7 @@ const Guest = () => {
   if (!state) {
     return (
       <Shell>
-        <p className="animate-pulse text-stone-400">
+        <p className="animate-pulse text-muted-night">
           Chargement de la pellicule…
         </p>
       </Shell>
@@ -159,8 +168,11 @@ const Guest = () => {
   if (state.access === "blocked") {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Appareil bloqué</h1>
-        <p className="mt-3 text-stone-300">
+        <BlockIcon size={44} className="mx-auto text-muted-night" />
+        <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-2">
+          Appareil bloqué
+        </h1>
+        <p className="mt-3 text-muted-night landscape-phone:mt-2">
           L'organisateur a bloqué cet appareil. Va le voir si c'est une erreur.
         </p>
       </Shell>
