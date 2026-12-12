@@ -7,6 +7,15 @@ export class AppRouter {
   // French UI, never indexed: the event is private (spec, Privacy).
   head = $head({
     title: "Flashbak",
+    // The link preview (D-013): a shared invitation shows the wordmark, the
+    // cerise band and the tagline. og:title comes from the title; the image
+    // is made absolute against the site's origin by the framework.
+    description: "L'appareil photo jetable de la soirée.",
+    image: "/og-image.png",
+    imageWidth: 1200,
+    imageHeight: 630,
+    imageAlt: "Flashbak, l'appareil photo jetable de la soirée",
+    twitter: { card: "summary_large_image" },
     htmlAttributes: { lang: "fr" },
     // Edge to edge: the installed iPhone app draws under its translucent
     // status bar, so the screens pad with env(safe-area-inset-*) themselves.

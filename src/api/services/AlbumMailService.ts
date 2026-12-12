@@ -126,7 +126,7 @@ export class AlbumMailService {
     const until = expires
       ? `L'album reste en ligne jusqu'au ${this.day(expires)} : télécharge tes photos préférées d'ici là.`
       : "";
-    const subject = `📸 Les photos de « ${name} » sont développées`;
+    const subject = `Les photos de « ${name} » sont développées`;
     const text = [
       hello,
       "",
@@ -141,16 +141,25 @@ export class AlbumMailService {
       .filter((line, i, all) => line !== "" || all[i - 1] !== "")
       .join("\n");
     const h = (text: string) => this.escapeHtml(text);
+    // The brand in a mail (D-013): paper, the wordmark, a cerise button
+    // with ink text. Inline styles and system fonts only: mail clients drop
+    // style sheets and web fonts. The mark is the app icon, so it needs no
+    // other file.
+    const display =
+      "'Arial Narrow','Helvetica Neue Condensed','Roboto Condensed',Impact,Arial,sans-serif";
+    const sans =
+      "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
     const body = `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"></head><body style="margin:0;padding:24px;background:#1c1917;color:#f5f5f4;font-family:system-ui,sans-serif">
+<html lang="fr"><head><meta charset="utf-8"><meta name="color-scheme" content="light"></head><body style="margin:0;padding:0;background:#fff6e6;color:#15120f;font-family:${sans}">
+<div style="background:#fff6e6;padding:32px 20px">
 <div style="max-width:480px;margin:0 auto">
-<p style="font-size:13px;font-weight:900;letter-spacing:.3em;color:#fbbf24">FLASHBAK</p>
-<p style="font-size:18px">${h(hello)}</p>
-<p>La pellicule de « ${h(name)} » est développée : toutes les photos de la soirée t'attendent.</p>
-<p style="margin:28px 0"><a href="${h(link)}" style="background:#fbbf24;color:#1c1917;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none">Voir l'album</a></p>
-${until ? `<p style="color:#a8a29e;font-size:14px">${h(until)}</p>` : ""}
-<p style="color:#78716c;font-size:12px">Le bouton ne marche pas ? Copie ce lien : <br>${h(link)}</p>
-</div></body></html>`;
+<p style="margin:0 0 28px"><img src="${h(site)}/icon-192.png" width="32" height="32" alt="" style="vertical-align:middle;border-radius:7px;border:0"> <span style="vertical-align:middle;font-family:${display};font-size:26px;font-weight:800;letter-spacing:.01em;color:#15120f">FLASHBAK</span></p>
+<p style="font-family:${display};font-size:28px;font-weight:800;line-height:1.15;margin:0 0 16px">${h(hello)}</p>
+<p style="font-size:16px;line-height:1.5;margin:0">La pellicule de « ${h(name)} » est développée : toutes les photos de la soirée t'attendent.</p>
+<p style="margin:28px 0"><a href="${h(link)}" style="display:inline-block;background:#ff3d7f;color:#15120f;padding:14px 28px;border-radius:999px;font-size:17px;font-weight:700;text-decoration:none">Voir l'album</a></p>
+${until ? `<p style="color:#5e544a;font-size:14px;line-height:1.5">${h(until)}</p>` : ""}
+<p style="color:#5e544a;font-size:12px;line-height:1.5;margin-top:28px">Le bouton ne marche pas ? Copie ce lien : <br>${h(link)}</p>
+</div></div></body></html>`;
     return { subject, body, text };
   }
 
