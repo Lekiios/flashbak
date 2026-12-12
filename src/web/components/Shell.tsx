@@ -13,7 +13,8 @@ const variants = {
  * Full-screen frame shared by the guest screens, at night or in the morning
  * (D-013). Pinned to the window (fixed, inset 0) rather than sized with
  * 100dvh: the installed app measures dvh too tall after a reload, and the
- * page scrolled. Longer content scrolls inside the frame.
+ * page scrolled. Longer content scrolls inside the frame. Sideways
+ * (D-014): still one column, a little wider, with less space above and below.
  */
 export const Shell = (props: {
   children: ReactNode;
@@ -24,10 +25,12 @@ export const Shell = (props: {
     className={`fixed inset-0 overflow-y-auto overscroll-contain text-center font-text ${variants[props.variant ?? "night"]}`}
   >
     {props.install !== false && (
-      <InstallButton className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4" />
+      <InstallButton className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] landscape-phone:top-[max(0.75rem,env(safe-area-inset-top))]" />
     )}
-    <div className="flex min-h-full flex-col items-center justify-center px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      <div className="w-full max-w-sm">{props.children}</div>
+    <div className="flex min-h-full flex-col items-center justify-center px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] landscape-phone:pt-[max(1rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.5rem,env(safe-area-inset-right))] landscape-phone:pb-[max(1rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.5rem,env(safe-area-inset-left))]">
+      <div className="w-full max-w-sm landscape-phone:max-w-md">
+        {props.children}
+      </div>
     </div>
   </main>
 );

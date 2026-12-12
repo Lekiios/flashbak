@@ -77,14 +77,16 @@ const ZipPage = () => {
         <Mark size={20} />
         Flashbak
       </p>
-      <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold">
+      <h1 className="mt-3 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-2">
         L'album en zip
       </h1>
       {state.step === "opening" && (
-        <p className="mt-4 animate-pulse text-muted-paper">Ouverture…</p>
+        <p className="mt-4 animate-pulse text-muted-paper landscape-phone:mt-2">
+          Ouverture…
+        </p>
       )}
       {state.step === "building" && (
-        <p className="mt-4 animate-pulse text-muted-paper">
+        <p className="mt-4 animate-pulse text-muted-paper landscape-phone:mt-2">
           Préparation du zip
           {state.photos ? ` de ${state.photos} photos` : ""}… Le téléchargement
           démarre tout seul, garde la page ouverte.
@@ -92,7 +94,7 @@ const ZipPage = () => {
       )}
       {state.step === "ready" && (
         <>
-          <p className="mt-4 text-muted-paper">
+          <p className="mt-4 text-muted-paper landscape-phone:mt-2">
             {state.photos} photos, en grand et en petit. Le téléchargement a
             commencé ; sinon :
           </p>
@@ -101,7 +103,7 @@ const ZipPage = () => {
             download="flashbak-album.zip"
             className={buttonClass({
               tone: "morning",
-              className: "mt-6 w-full",
+              className: "mt-6 w-full landscape-phone:mt-4",
             })}
           >
             <DownloadIcon size={20} />
@@ -110,18 +112,18 @@ const ZipPage = () => {
         </>
       )}
       {state.step === "early" && (
-        <p className="mt-4 text-muted-paper">
+        <p className="mt-4 text-muted-paper landscape-phone:mt-2">
           L'album n'est pas encore révélé. Reviens avec ce lien après la
           révélation.
         </p>
       )}
       {state.step === "refused" && (
-        <p className="mt-4 text-muted-paper">
+        <p className="mt-4 text-muted-paper landscape-phone:mt-2">
           Ce lien ne fonctionne pas. Demande le lien du zip à l'organisateur.
         </p>
       )}
       {state.step === "offline" && (
-        <p className="mt-4 text-muted-paper">
+        <p className="mt-4 text-muted-paper landscape-phone:mt-2">
           Pas de réseau. Réessaie dans un instant.
         </p>
       )}
@@ -131,7 +133,7 @@ const ZipPage = () => {
           tone: "morning",
           variant: "quiet",
           small: true,
-          className: "mt-6",
+          className: "mt-6 landscape-phone:mt-4",
         })}
       >
         Voir l'album en ligne

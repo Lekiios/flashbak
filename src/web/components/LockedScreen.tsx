@@ -49,10 +49,13 @@ export const LockedScreen = (props: {
   return (
     <Shell>
       <Wordmark size={44} />
-      <p className="mt-3 text-muted-night">
+      <p className="mt-3 text-muted-night landscape-phone:mt-2">
         L'appareil photo jetable de la soirée
       </p>
-      <form onSubmit={submit} className="mt-10 flex flex-col gap-4">
+      <form
+        onSubmit={submit}
+        className="mt-10 flex flex-col gap-4 landscape-phone:mt-5 landscape-phone:gap-3"
+      >
         <Field
           id="password"
           label="Mot de passe de la soirée"

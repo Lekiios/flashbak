@@ -43,7 +43,10 @@ export const FirstUseScreen = (props: {
       <h1 className="font-display text-3xl leading-tight font-extrabold">
         Avant la première photo
       </h1>
-      <form onSubmit={submit} className="mt-8 flex flex-col gap-5 text-left">
+      <form
+        onSubmit={submit}
+        className="mt-8 flex flex-col gap-5 text-left landscape-phone:mt-4 landscape-phone:gap-3"
+      >
         <Field
           id="firstName"
           label="Ton prénom"

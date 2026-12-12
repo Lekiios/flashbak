@@ -421,13 +421,13 @@ const IntroOverlay = (props: { starting: boolean; onStart: () => void }) => (
 const DeniedScreen = (props: { onRetry: () => void }) => (
   <Shell>
     <CameraIcon size={44} className="mx-auto text-muted-night" />
-    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-2">
       La caméra est bloquée
     </h1>
-    <p className="mt-3 text-muted-night">
+    <p className="mt-3 text-muted-night landscape-phone:mt-2">
       Flashbak a besoin de ta caméra pour prendre les photos. Pour l'autoriser :
     </p>
-    <div className="mt-5 space-y-3">
+    <div className="mt-5 space-y-3 landscape-phone:mt-3 landscape-phone:space-y-2">
       <Notice>
         <strong className="text-paper">iPhone (Safari)</strong> : touche{" "}
         <strong className="text-paper">aA</strong> dans la barre d'adresse →
@@ -441,7 +441,7 @@ const DeniedScreen = (props: { onRetry: () => void }) => (
         <strong className="text-paper">Autoriser</strong>.
       </Notice>
     </div>
-    <div className="mt-6 flex flex-col gap-2">
+    <div className="mt-6 flex flex-col gap-2 landscape-phone:mt-4">
       <Button onClick={props.onRetry}>Réessayer</Button>
       <Button variant="quiet" small onClick={() => location.reload()}>
         Recharger la page
@@ -453,15 +453,18 @@ const DeniedScreen = (props: { onRetry: () => void }) => (
 const UnavailableScreen = (props: { onRetry: () => void }) => (
   <Shell>
     <CameraIcon size={44} className="mx-auto text-muted-night" />
-    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold">
+    <h1 className="mt-4 font-display text-3xl leading-tight font-extrabold landscape-phone:mt-2">
       Pas de caméra
     </h1>
-    <p className="mt-3 text-muted-night">
+    <p className="mt-3 text-muted-night landscape-phone:mt-2">
       {window.isSecureContext
         ? "La caméra est introuvable ou déjà utilisée. Ferme les autres apps qui filment, puis réessaie."
         : "Ouvre le lien d'invitation en https, la caméra n'est pas disponible autrement."}
     </p>
-    <Button onClick={props.onRetry} className="mt-6 w-full">
+    <Button
+      onClick={props.onRetry}
+      className="mt-6 w-full landscape-phone:mt-4"
+    >
       Réessayer
     </Button>
   </Shell>
