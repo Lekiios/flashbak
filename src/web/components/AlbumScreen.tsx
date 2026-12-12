@@ -1,5 +1,5 @@
 import { useClient } from "alepha/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { AlbumController } from "../../api/controllers/AlbumController.ts";
 import { buttonClass, Button } from "./ui/Button.tsx";
@@ -52,15 +52,19 @@ export const AlbumScreen = (props: {
   const [failed, setFailed] = useState(false);
   const [who, setWho] = useState<string>();
   const [open, setOpen] = useState<number>();
+  const developing = useDevelop();
+  const develop = developing.start;
 
   const load = useCallback(async () => {
     try {
-      setAlbum(await api.getAlbum());
+      const next = await api.getAlbum();
+      setAlbum(next);
       setFailed(false);
+      if (!next.purged && next.photos.length > 0) develop();
     } catch {
       setFailed(true);
     }
-  }, [api]);
+  }, [api, develop]);
 
   // Late photos (sent from a phone offline at the party) may still arrive:
   // the album refreshes whenever the page comes back on screen.
@@ -115,7 +119,17 @@ export const AlbumScreen = (props: {
   const current = open === undefined ? undefined : shown[open];
 
   return (
-    <main className="min-h-dvh bg-grain-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] font-text text-ink">
+    <main
+      className="min-h-dvh bg-grain-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] font-text text-ink"
+      // A tap anywhere while the prints develop skips to the album; it
+      // opens nothing.
+      onClickCapture={(event) => {
+        if (!developing.on) return;
+        event.preventDefault();
+        event.stopPropagation();
+        developing.skip();
+      }}
+    >
       <header className="sticky top-0 z-10 bg-grain-paper px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-3">
         <p className="flex items-center gap-2 font-display text-xs leading-none font-bold tracking-[0.12em] text-muted-paper uppercase">
           <Mark size={20} />
@@ -190,7 +204,13 @@ export const AlbumScreen = (props: {
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    className="block aspect-[3/4] w-full object-cover"
+                    // The photo develops in its white frame, staggered.
+                    className={`block aspect-[3/4] w-full object-cover ${developing.on ? "animate-develop" : ""}`}
+                    style={
+                      developing.on
+                        ? { animationDelay: `${Math.min(index, 12) * 100}ms` }
+                        : undefined
+                    }
                   />
                 </Print>
               </button>
@@ -210,6 +230,46 @@ export const AlbumScreen = (props: {
       )}
     </main>
   );
+};
+
+/** Remembers, on this phone, that the album was opened once (Q47). */
+const DEVELOPED_KEY = "flashbak.developed";
+/** The last print starts 1.2 s in and takes 1.3 s: about 2.5 s in all. */
+const DEVELOP_MS = 2_600;
+
+/**
+ * The darkroom reveal (D-013, C): the first time this phone opens the
+ * revealed album, its prints develop from dark to colour, staggered. A tap
+ * skips it, reduced motion skips it, and a flag in localStorage makes every
+ * later opening show the album directly. Only CSS runs: nothing waits for the
+ * images, which keep loading lazily.
+ */
+const useDevelop = () => {
+  const [on, setOn] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  /** The album has prints to show: develop them, if this is the first time. */
+  const start = useCallback(() => {
+    let seen = true;
+    try {
+      seen = localStorage.getItem(DEVELOPED_KEY) !== null;
+      localStorage.setItem(DEVELOPED_KEY, "1");
+    } catch {
+      // Private mode without storage: no reveal rather than one every time.
+    }
+    if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setOn(true);
+    timer.current = setTimeout(() => setOn(false), DEVELOP_MS);
+  }, []);
+
+  const skip = () => {
+    clearTimeout(timer.current);
+    setOn(false);
+  };
+
+  return { on, start, skip };
 };
 
 /** How long between two looks at a zip being built. */
