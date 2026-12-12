@@ -316,13 +316,15 @@ export const CameraScreen = (props: {
         {status}
       </p>
 
-      {/* Sideways, one column on the right, top to bottom: counter, flash,
-          shutter, wheel; it fits 375 px of height (iPhone SE). */}
-      <footer className="flex shrink-0 items-end justify-between px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] landscape-phone:flex-col landscape-phone:items-center landscape-phone:justify-center landscape-phone:gap-2 landscape-phone:pt-[max(0.25rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.25rem,env(safe-area-inset-bottom))] landscape-phone:pl-1">
-        <div className="hidden landscape-phone:block">
+      {/* Sideways, two columns on the right (D-014, revised): next to the
+          viewfinder the flash on top and the wheel; at the edge the counter
+          on top and the shutter centred in the height. All whole at 375 px
+          of height (iPhone SE). */}
+      <footer className="flex shrink-0 items-end justify-between px-7 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] landscape-phone:grid landscape-phone:grid-cols-[auto_auto] landscape-phone:grid-rows-[auto_1fr] landscape-phone:items-center landscape-phone:justify-items-center landscape-phone:gap-x-4 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape-phone:pl-1">
+        <div className="hidden landscape-phone:col-start-2 landscape-phone:row-start-1 landscape-phone:block landscape-phone:self-start">
           <LcdCounter remaining={props.remaining} size={props.size} />
         </div>
-        <div className="flex flex-col items-center gap-2 landscape-phone:gap-1">
+        <div className="flex flex-col items-center gap-2 landscape-phone:col-start-1 landscape-phone:row-start-1 landscape-phone:self-start">
           <button
             type="button"
             onClick={() => setFlashOn((on) => !on)}
@@ -338,7 +340,7 @@ export const CameraScreen = (props: {
           </button>
           <PrintedLabel>Flash</PrintedLabel>
         </div>
-        <div className="flex flex-col items-center gap-2 landscape-phone:gap-1">
+        <div className="flex flex-col items-center gap-2 landscape-phone:col-start-2 landscape-phone:row-span-2 landscape-phone:row-start-1">
           <Shutter
             disabled={!ready}
             onPrime={prime}
@@ -347,11 +349,13 @@ export const CameraScreen = (props: {
           />
           <PrintedLabel>Appuie</PrintedLabel>
         </div>
-        <WindWheel
-          wound={wound}
-          sounds={sounds}
-          onWound={() => setWound(true)}
-        />
+        <div className="landscape-phone:col-start-1 landscape-phone:row-span-2 landscape-phone:row-start-1">
+          <WindWheel
+            wound={wound}
+            sounds={sounds}
+            onWound={() => setWound(true)}
+          />
+        </div>
       </footer>
 
       {flashing && (

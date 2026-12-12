@@ -53,7 +53,7 @@ export const WindWheel = (props: {
   };
 
   return (
-    <div className="flex flex-col items-center gap-2 landscape-phone:gap-1">
+    <div className="flex flex-col items-center gap-2">
       <div
         role="slider"
         aria-label="Molette d'avancement"
