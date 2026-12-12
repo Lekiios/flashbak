@@ -11,6 +11,7 @@ import { buzz, CameraSounds } from "../camera/sounds.ts";
 import { cameraAlreadyAllowed, useCamera } from "../camera/useCamera.ts";
 import { InstallButton } from "./InstallButton.tsx";
 import { Shell } from "./Shell.tsx";
+import { Shutter } from "./Shutter.tsx";
 import { WindWheel } from "./WindWheel.tsx";
 
 /**
@@ -242,28 +243,11 @@ export const CameraScreen = (props: {
         >
           ⚡
         </button>
-        {/*
-          The shot fires when the finger lifts, not on "click": Android drops
-          the click after a long press or a slight slide, which left the light
-          on with no photo. The button keeps the finger (pointer capture), and
-          neither scrolling nor the long-press menu can take it away. A
-          keyboard press still goes through click (detail 0).
-        */}
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            prime();
-          }}
-          onPointerUp={() => void shoot()}
-          onPointerCancel={release}
-          onClick={(e) => {
-            if (e.detail === 0) void shoot();
-          }}
-          onContextMenu={(e) => e.preventDefault()}
+        <Shutter
           disabled={!ready}
-          aria-label="Prendre la photo"
-          className="h-20 w-20 touch-none rounded-full border-[6px] border-stone-950 bg-amber-400 shadow-lg ring-4 ring-amber-400/30 transition [-webkit-touch-callout:none] active:scale-90 disabled:bg-stone-600 disabled:ring-0"
+          onPrime={prime}
+          onShoot={() => void shoot()}
+          onRelease={release}
         />
         <WindWheel
           wound={wound}
