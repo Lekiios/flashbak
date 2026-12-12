@@ -1,5 +1,12 @@
 import { useClient } from "alepha/react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import type { AlbumController } from "../../api/controllers/AlbumController.ts";
 import { InstallButton } from "./InstallButton.tsx";
@@ -239,6 +246,8 @@ export const AlbumScreen = (props: {
       {current && open !== undefined && (
         <Viewer
           photo={current}
+          prev={shown[open - 1]}
+          next={shown[open + 1]}
           position={`${open + 1} / ${shown.length}`}
           onPrev={open > 0 ? () => setOpen(open - 1) : undefined}
           onNext={open < shown.length - 1 ? () => setOpen(open + 1) : undefined}
@@ -356,47 +365,177 @@ const ZipButton = (props: { photos: number }) => {
   );
 };
 
+/**
+ * The viewer's toss: past `threshold` px a swipe throws the print off the
+ * side, tilting up to `tilt` degrees; the neighbour lies underneath at
+ * `under` scale and `lean` degrees, and settles as the top one leaves. At
+ * the first or last photo the print gives `band` of the finger's travel and
+ * springs back.
+ */
+const TOSS = {
+  threshold: 60,
+  tilt: 16,
+  under: 0.94,
+  lean: 4,
+  band: 0.3,
+  ms: 300,
+  easing: "cubic-bezier(0.2, 0.7, 0.3, 1)",
+};
+
+/** -1 goes to the previous photo, 1 to the next. */
+type Way = -1 | 1;
+
 /** One photo, full screen: swipe or arrows to move, download at full size. */
 const Viewer = (props: {
   photo: Photo;
+  prev?: Photo;
+  next?: Photo;
   position: string;
   onPrev?: () => void;
   onNext?: () => void;
   onClose: () => void;
 }) => {
-  const [startX, setStartX] = useState<number>();
+  const top = useRef<HTMLDivElement>(null);
+  const prevEl = useRef<HTMLDivElement>(null);
+  const nextEl = useRef<HTMLDivElement>(null);
+  const under = (way: Way) => (way === 1 ? nextEl : prevEl).current;
+  // The finger's start and travel, and whether a toss is in the air.
+  const drag = useRef<{ x0?: number; dx: number }>({ dx: 0 });
+  const busy = useRef(false);
+
+  const p = props.photo;
+  const target = (way: Way) => (way === 1 ? props.next : props.prev);
+  const reduced = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const width = () => top.current?.offsetWidth || window.innerWidth;
+  const topAt = (x: number) =>
+    `translateX(${x}px) rotate(${(x / width()) * TOSS.tilt}deg)`;
+  const belowAt = (progress: number) => {
+    const t = Math.min(Math.max(progress, 0), 1);
+    return `scale(${TOSS.under + (1 - TOSS.under) * t}) rotate(${(1 - t) * TOSS.lean}deg)`;
+  };
+  /** Shows the neighbour the print is moving towards, hides the other. */
+  const uncover = (way: Way | undefined) => {
+    for (const w of [-1, 1] as const) {
+      const el = under(w);
+      if (el) el.style.visibility = w === way ? "visible" : "";
+    }
+  };
+  /** Moves an element to `to`, animating from `from` (its end state stays). */
+  const glide = (el: HTMLElement | null, from: string, to: string) => {
+    if (!el) return;
+    el.style.transform = to;
+    return el.animate([{ transform: from }, { transform: to }], {
+      duration: TOSS.ms,
+      easing: TOSS.easing,
+    }).finished;
+  };
+
+  // A new photo is in place: the print that was underneath is now on top,
+  // already drawn, so every leftover transform goes before the next paint.
+  useLayoutEffect(() => {
+    for (const el of [top.current, prevEl.current, nextEl.current]) {
+      if (!el) continue;
+      for (const a of el.getAnimations()) a.cancel();
+      el.style.transform = "";
+      el.style.visibility = "";
+    }
+    busy.current = false;
+  }, [p.id]);
+
+  /** Throws the print towards `way`, from `x` px, then moves to that photo. */
+  const toss = (way: Way, x = 0) => {
+    const go = way === 1 ? props.onNext : props.onPrev;
+    if (!go || busy.current) return;
+    if (reduced()) return go();
+    busy.current = true;
+    uncover(way);
+    const off = -way * (window.innerWidth + width() / 2);
+    const from = belowAt(Math.abs(x) / width());
+    Promise.all([
+      glide(
+        top.current,
+        topAt(x),
+        `translateX(${off}px) rotate(${-way * TOSS.tilt}deg)`,
+      ),
+      glide(under(way), from, belowAt(1)),
+    ])
+      .then(go)
+      // Closed mid-air: nothing left to move.
+      .catch(() => undefined);
+  };
+
+  /** Puts the print back from `x` px, covering the neighbour again. */
+  const settle = (x: number) => {
+    const way: Way = x < 0 ? 1 : -1;
+    busy.current = true;
+    Promise.all([
+      glide(top.current, topAt(x), topAt(0)),
+      glide(under(way), belowAt(Math.abs(x) / width()), belowAt(0)),
+    ])
+      .then(() => {
+        uncover(undefined);
+        busy.current = false;
+      })
+      .catch(() => undefined);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") props.onClose();
-      if (event.key === "ArrowLeft") props.onPrev?.();
-      if (event.key === "ArrowRight") props.onNext?.();
+      if (event.key === "ArrowLeft") toss(-1);
+      if (event.key === "ArrowRight") toss(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [props]);
+  });
 
-  const p = props.photo;
   const round = buttonClass({
     tone: "morning",
     variant: "secondary",
     className: "w-14 shrink-0 px-0",
   });
+  // The print and its two neighbours, keyed by photo: after a toss the one
+  // that lay underneath becomes the top one without being drawn again.
+  const prints = [
+    { photo: props.prev, ref: prevEl, on: false },
+    { photo: p, ref: top, on: true },
+    { photo: props.next, ref: nextEl, on: false },
+  ];
   return (
     // Sideways (D-014): the print on the left at full height, and a column
     // on the right: close, previous, Télécharger, next.
     <div
-      className="fixed inset-0 z-20 flex flex-col bg-grain-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink landscape-phone:grid landscape-phone:grid-cols-[minmax(0,1fr)_auto] landscape-phone:grid-rows-[auto_minmax(0,1fr)] landscape-phone:gap-x-5 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.25rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.25rem,env(safe-area-inset-left))]"
+      className="fixed inset-0 z-20 flex touch-pan-y flex-col overflow-hidden bg-grain-paper px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink landscape-phone:grid landscape-phone:grid-cols-[minmax(0,1fr)_auto] landscape-phone:grid-rows-[auto_minmax(0,1fr)] landscape-phone:gap-x-5 landscape-phone:pt-[max(0.75rem,env(safe-area-inset-top))] landscape-phone:pr-[max(1.25rem,env(safe-area-inset-right))] landscape-phone:pb-[max(0.75rem,env(safe-area-inset-bottom))] landscape-phone:pl-[max(1.25rem,env(safe-area-inset-left))]"
       role="dialog"
       aria-modal="true"
       aria-label="Photo"
-      onTouchStart={(event) => setStartX(event.touches[0]?.clientX)}
-      onTouchEnd={(event) => {
-        const endX = event.changedTouches[0]?.clientX;
-        if (startX === undefined || endX === undefined) return;
-        if (endX - startX > 50) props.onPrev?.();
-        if (startX - endX > 50) props.onNext?.();
-        setStartX(undefined);
+      onTouchStart={(event) => {
+        if (busy.current) return;
+        drag.current = { x0: event.touches[0]?.clientX, dx: 0 };
+      }}
+      onTouchMove={(event) => {
+        const { x0 } = drag.current;
+        const x = event.touches[0]?.clientX;
+        if (x0 === undefined || x === undefined || busy.current) return;
+        const dx = x - x0;
+        drag.current.dx = dx;
+        if (reduced() || !top.current) return;
+        const way: Way = dx < 0 ? 1 : -1;
+        const open = target(way) !== undefined;
+        uncover(open ? way : undefined);
+        top.current.style.transform = topAt(open ? dx : dx * TOSS.band);
+        const el = under(way);
+        if (open && el) el.style.transform = belowAt(Math.abs(dx) / width());
+      }}
+      onTouchEnd={() => {
+        const { x0, dx } = drag.current;
+        drag.current = { dx: 0 };
+        if (x0 === undefined || busy.current || dx === 0) return;
+        const way: Way = dx < 0 ? 1 : -1;
+        const open = target(way) !== undefined;
+        if (open && Math.abs(dx) > TOSS.threshold) return toss(way, dx);
+        if (!reduced()) settle(open ? dx : dx * TOSS.band);
       }}
     >
       <div className="flex items-center justify-between gap-3 landscape-phone:col-start-2 landscape-phone:row-start-1 landscape-phone:flex-col-reverse landscape-phone:gap-1.5">
@@ -415,42 +554,27 @@ const Viewer = (props: {
           <CloseIcon />
         </button>
       </div>
-      {/* One developed print: the name and time written on its frame, the
-          date stamp on screen only (downloads stay clean, B9). */}
-      <div className="flex min-h-0 flex-1 items-center justify-center py-4 landscape-phone:col-start-1 landscape-phone:row-span-2 landscape-phone:row-start-1 landscape-phone:py-2">
-        <Print
-          className="max-h-full max-w-full -rotate-[1.5deg]"
-          caption={
-            <>
-              {/* Caveat's strokes overhang its box: room inside the clip
-                  for the last letter's tail and the descenders. */}
-              <span className="truncate pr-1.5 pb-1 text-4xl leading-none font-semibold">
-                {p.firstName ?? "?"}
-              </span>
-              <span className="shrink-0 text-2xl font-semibold text-muted-paper">
-                {hour(p.capturedAt)}
-              </span>
-            </>
-          }
-        >
-          <img
-            key={p.id}
-            src={src(p.id, "album")}
-            alt=""
-            // Sideways, the height left after the padding, the frame (10 px
-            // on top) and the caption (4rem).
-            className="block max-h-[calc(100dvh-16rem)] w-auto max-w-full object-contain landscape-phone:max-h-[calc(100dvh-6.5rem-10px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
-          />
-          <DateStamp
-            at={p.capturedAt}
-            className="absolute right-2 bottom-1.5"
-          />
-        </Print>
+      <div className="relative min-h-0 flex-1 landscape-phone:col-start-1 landscape-phone:row-span-2 landscape-phone:row-start-1">
+        {prints.map(
+          ({ photo, ref, on }) =>
+            photo && (
+              <div
+                key={photo.id}
+                ref={ref}
+                aria-hidden={!on}
+                className={`absolute inset-x-0 inset-y-4 flex items-center justify-center landscape-phone:inset-y-2 ${
+                  on ? "z-10" : "pointer-events-none invisible"
+                }`}
+              >
+                <ViewerPrint photo={photo} />
+              </div>
+            ),
+        )}
       </div>
       <div className="flex gap-2.5 landscape-phone:col-start-2 landscape-phone:row-start-2 landscape-phone:flex-col landscape-phone:items-center landscape-phone:justify-center">
         <button
           type="button"
-          onClick={props.onPrev}
+          onClick={() => toss(-1)}
           disabled={!props.onPrev}
           className={round}
           aria-label="Photo précédente"
@@ -471,7 +595,7 @@ const Viewer = (props: {
         </a>
         <button
           type="button"
-          onClick={props.onNext}
+          onClick={() => toss(1)}
           disabled={!props.onNext}
           className={round}
           aria-label="Photo suivante"
@@ -480,5 +604,37 @@ const Viewer = (props: {
         </button>
       </div>
     </div>
+  );
+};
+
+/** One developed print: the name and time written on its frame, the date
+ *  stamp on screen only (downloads stay clean, B9). */
+const ViewerPrint = (props: { photo: Photo }) => {
+  const p = props.photo;
+  return (
+    <Print
+      className="max-h-full max-w-full -rotate-[1.5deg]"
+      caption={
+        <>
+          {/* Caveat's strokes overhang its box: room inside the clip
+              for the last letter's tail and the descenders. */}
+          <span className="truncate pr-1.5 pb-1 text-4xl leading-none font-semibold">
+            {p.firstName ?? "?"}
+          </span>
+          <span className="shrink-0 text-2xl font-semibold text-muted-paper">
+            {hour(p.capturedAt)}
+          </span>
+        </>
+      }
+    >
+      <img
+        src={src(p.id, "album")}
+        alt=""
+        // Sideways, the height left after the padding, the frame (10 px
+        // on top) and the caption (4rem).
+        className="block max-h-[calc(100dvh-16rem)] w-auto max-w-full object-contain landscape-phone:max-h-[calc(100dvh-6.5rem-10px-env(safe-area-inset-top)-env(safe-area-inset-bottom))]"
+      />
+      <DateStamp at={p.capturedAt} className="absolute right-2 bottom-1.5" />
+    </Print>
   );
 };
